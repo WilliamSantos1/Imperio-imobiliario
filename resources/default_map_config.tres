@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="MapConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/config/map_config.gd" id="1_map_cfg"]
+
+[resource]
+script = ExtResource("1_map_cfg")
+total_chunks = 15
+world_grid_cols = 5
+world_grid_rows = 3
+chunk_cols = 10
+chunk_rows = 10
+tile_size = 64
+world_seed = 0
+min_road_cells_per_chunk = 14
+extra_edge_port_chance = 0.25
+extra_road_branch_chance = 0.6
+house_weight = 2.6
+empty_weight = 2.0
+grass_weight = 3.2
+water_weight = 1.1
+min_properties_per_chunk = 4
+max_properties_per_chunk = 12
+min_starting_chunk_properties = 5
+min_special_buildings_per_chunk = 2
+max_special_buildings_per_chunk = 3
+special_building_bonus_pct = 0.2

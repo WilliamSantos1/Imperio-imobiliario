@@ -1,0 +1,123 @@
+class_name GameConfig
+extends Resource
+## Configuração centralizada de economia, tempo, câmera e progressão.
+
+@export_group("Economia Inicial")
+## Saldo inicial (suficiente para comprar ao menos uma propriedade no início).
+@export var starting_money: int = 24000
+## Quantidade máxima do preço de uma propriedade inicial garantida na chunk 0.
+@export var starting_affordable_ceiling: int = 18000
+
+@export_group("Tempo e Calendário")
+@export_range(1, 30, 1) var start_day: int = 1
+@export_range(1, 12, 1) var start_month: int = 1
+@export var start_year: int = 1
+@export_range(7, 60, 1) var days_per_month: int = 30
+@export var default_purchase_days_cost: int = 2
+@export var default_marketing_days_cost: int = 3
+@export var default_unlock_days_cost: int = 2
+
+@export_group("Câmera")
+@export var camera_move_speed: float = 460.0
+@export var camera_smoothing_speed: float = 10.0
+@export var camera_zoom_min: float = 0.55
+@export var camera_zoom_max: float = 2.4
+@export var camera_zoom_step: float = 0.16
+@export var camera_zoom_initial: float = 1.45
+@export var camera_bounds_margin: float = 48.0
+
+@export_group("Tipos de Propriedade")
+@export var property_types: Array[PropertyTypeConfig] = []
+
+@export_group("Objetivos de Desbloqueio")
+@export var unlock_objectives: Array[UnlockObjectiveConfig] = []
+
+
+## Retorna a configuração de um tipo de propriedade (usa padrões se lista estiver vazia).
+func get_property_type(type_id: String) -> PropertyTypeConfig:
+	ensure_defaults()
+	for pt in property_types:
+		if pt.type_id == type_id:
+			return pt
+	return property_types[0]
+
+
+## Preenche tipos e objetivos padrão caso não tenham sido customizados no .tres.
+func ensure_defaults() -> void:
+	if property_types.is_empty():
+		property_types = [
+			PropertyTypeConfig.create_default(
+				"house", "Casa", 12000, 19500, 2100, 3400, 0.80, 0.14, 2, 3, Color(0.84, 0.45, 0.30)
+			),
+			PropertyTypeConfig.create_default(
+				"empty_lot", "Terreno Vazio", 6000, 11000, 950, 1750, 0.70, 0.16, 1, 2, Color(0.82, 0.72, 0.48)
+			),
+		]
+
+	if unlock_objectives.is_empty():
+		unlock_objectives = [
+			# Tier 1 (chunks adjacentes à inicial)
+			UnlockObjectiveConfig.create_default(
+				"t1_buy_1", "Primeiro Investimento",
+				"Adquira 1 propriedade no mapa.",
+				UnlockObjectiveConfig.MetricType.PROPERTIES_OWNED, 1, 2, 2000, 1
+			),
+			UnlockObjectiveConfig.create_default(
+				"t1_month_1", "Virada de Mês",
+				"Conclua 1 mês no calendário.",
+				UnlockObjectiveConfig.MetricType.MONTHS_PASSED, 1, 2, 2500, 1
+			),
+			UnlockObjectiveConfig.create_default(
+				"t1_cash_25k", "Reserva Inicial",
+				"Alcance R$ 25.000 em caixa.",
+				UnlockObjectiveConfig.MetricType.CURRENT_MONEY, 25000, 2, 2000, 1
+			),
+			# Tier 2
+			UnlockObjectiveConfig.create_default(
+				"t2_buy_2", "Portfólio Inicial",
+				"Possua 2 propriedades no mapa.",
+				UnlockObjectiveConfig.MetricType.PROPERTIES_OWNED, 2, 2, 4000, 2
+			),
+			UnlockObjectiveConfig.create_default(
+				"t2_rented_2", "Renda Ativa",
+				"Tenha 2 propriedades alugadas ao mesmo tempo.",
+				UnlockObjectiveConfig.MetricType.RENTED_PROPERTIES, 2, 2, 4500, 2
+			),
+			UnlockObjectiveConfig.create_default(
+				"t2_rent_5k", "Primeiros Aluguéis",
+				"Acumule R$ 5.000 em aluguéis recebidos.",
+				UnlockObjectiveConfig.MetricType.TOTAL_RENT_EARNED, 5000, 2, 4000, 2
+			),
+			# Tier 3
+			UnlockObjectiveConfig.create_default(
+				"t3_buy_4", "Expansão Urbana",
+				"Possua 4 propriedades.",
+				UnlockObjectiveConfig.MetricType.PROPERTIES_OWNED, 4, 2, 6500, 3
+			),
+			UnlockObjectiveConfig.create_default(
+				"t3_rent_12k", "Fluxo de Caixa",
+				"Acumule R$ 12.000 em aluguéis recebidos.",
+				UnlockObjectiveConfig.MetricType.TOTAL_RENT_EARNED, 12000, 2, 7000, 3
+			),
+			UnlockObjectiveConfig.create_default(
+				"t3_cash_35k", "Capital Sólido",
+				"Alcance R$ 35.000 em caixa.",
+				UnlockObjectiveConfig.MetricType.CURRENT_MONEY, 35000, 2, 6000, 3
+			),
+			# Tier 4+ (Classe Alta)
+			UnlockObjectiveConfig.create_default(
+				"t4_buy_6", "Império Imobiliário",
+				"Possua 6 propriedades.",
+				UnlockObjectiveConfig.MetricType.PROPERTIES_OWNED, 6, 2, 10000, 4
+			),
+			UnlockObjectiveConfig.create_default(
+				"t4_rented_4", "Alta Ocupação",
+				"Tenha 4 propriedades alugadas ao mesmo tempo.",
+				UnlockObjectiveConfig.MetricType.RENTED_PROPERTIES, 4, 2, 11000, 4
+			),
+			UnlockObjectiveConfig.create_default(
+				"t4_rent_22k", "Barão do Aluguel",
+				"Acumule R$ 22.000 em aluguéis recebidos.",
+				UnlockObjectiveConfig.MetricType.TOTAL_RENT_EARNED, 22000, 2, 12000, 4
+			),
+		]

@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="GameConfig" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/config/game_config.gd" id="1_game_cfg"]
+
+[resource]
+script = ExtResource("1_game_cfg")
+starting_money = 24000
+starting_affordable_ceiling = 18000
+start_day = 1
+start_month = 1
+start_year = 1
+days_per_month = 30
+default_purchase_days_cost = 2
+default_marketing_days_cost = 3
+default_unlock_days_cost = 2
+camera_move_speed = 460.0
+camera_smoothing_speed = 10.0
+camera_zoom_min = 0.55
+camera_zoom_max = 2.4
+camera_zoom_step = 0.16
+camera_zoom_initial = 1.45
+camera_bounds_margin = 48.0
