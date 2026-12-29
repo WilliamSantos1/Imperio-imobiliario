@@ -101,11 +101,12 @@ func _get_lot_value_multiplier(prop: PropertyData, chunk: ChunkData) -> float:
 	return chunk_mult * (1.0 + prop.special_bonus_pct)
 
 
-## Custo de construção de um prefab neste lote: valor de mercado do prefab com os fatores do lote.
-func get_build_cost(prop: PropertyData, target_cfg: PropertyTypeConfig, chunk: ChunkData) -> int:
-	if prop == null or target_cfg == null:
+## Custo de construção de um prefab: percentual configurado (80%) do valor base do prefab.
+func get_build_cost(target_cfg: PropertyTypeConfig, game_config: GameConfig) -> int:
+	if target_cfg == null or game_config == null:
 		return 0
-	return int(round(float(target_cfg.base_price) * _get_lot_value_multiplier(prop, chunk)))
+	var pct: float = clampf(game_config.construction_cost_pct, 0.0, 1.0)
+	return int(round(float(target_cfg.base_price) * pct))
 
 
 ## Aluguel mensal que o prefab terá neste lote depois de construído.
@@ -215,7 +216,7 @@ func sell_property(prop: PropertyData, economy: EconomyManager, game_config: Gam
 
 
 ## Constrói um prefab de casa sobre um terreno vazio do jogador.
-## Paga o valor equivalente ao mercado do prefab naquele lote e transforma célula + propriedade.
+## Paga 80% do valor base do prefab e transforma célula + propriedade.
 ## O custo da obra soma-se ao valor pago (base da venda com perda de 10%).
 func build_property(
 	prop: PropertyData,
@@ -233,7 +234,7 @@ func build_property(
 	var cell: CellData = chunk_manager.get_cell_at_world(prop.world_pos)
 	if cell == null or cell.type != CellData.CellType.EMPTY:
 		return false
-	var cost: int = get_build_cost(prop, target_cfg, chunk)
+	var cost: int = get_build_cost(target_cfg, game_config)
 	if not economy.spend(cost, "Construção: %s (%s)" % [target_cfg.display_name, prop.display_name]):
 		return false
 

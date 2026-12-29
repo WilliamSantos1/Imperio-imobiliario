@@ -20,6 +20,8 @@ extends Resource
 @export_range(0.0, 1.0, 0.01) var property_sale_loss_pct: float = 0.10
 ## Taxa mensal cobrada por propriedade adquirida, como fração do valor de mercado atual.
 @export_range(0.0, 0.5, 0.005) var monthly_property_tax_rate: float = 0.01
+## Fração do valor base do prefab paga para construir sobre um terreno vazio (0.80 = 80%).
+@export_range(0.0, 1.0, 0.01) var construction_cost_pct: float = 0.80
 
 @export_group("Câmera")
 @export var camera_move_speed: float = 460.0

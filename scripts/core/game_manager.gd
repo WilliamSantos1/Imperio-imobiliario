@@ -142,8 +142,7 @@ func action_build_property(prop: PropertyData, target_type_id: String) -> void:
 	var target_cfg: PropertyTypeConfig = game_config.get_property_type(target_type_id)
 	if target_cfg == null or target_cfg.house_variant < 0:
 		return
-	var chunk: ChunkData = chunk_manager.get_chunk_by_id(prop.chunk_id)
-	var cost: int = property_manager.get_build_cost(prop, target_cfg, chunk)
+	var cost: int = property_manager.get_build_cost(target_cfg, game_config)
 	if not economy_manager.can_afford(cost):
 		ui_manager.show_toast(
 			"Saldo insuficiente para construir %s (%s)." % [target_cfg.display_name, EconomyManager.format_currency(cost)],
