@@ -20,7 +20,7 @@ extends Resource
 @export_range(0.0, 1.0, 0.01) var property_sale_loss_pct: float = 0.10
 ## Taxa mensal cobrada por propriedade adquirida, como fração do valor de mercado atual.
 @export_range(0.0, 0.5, 0.005) var monthly_property_tax_rate: float = 0.01
-## Fração do valor base do prefab paga para construir sobre um terreno vazio (0.80 = 80%).
+## Fração do valor de mercado do prefab no lote paga para construir sobre um terreno vazio (0.80 = 80%).
 @export_range(0.0, 1.0, 0.01) var construction_cost_pct: float = 0.80
 
 @export_group("Câmera")
@@ -63,7 +63,7 @@ func get_property_type(type_id: String) -> PropertyTypeConfig:
 
 
 ## Retorna os prefabs de casa (construções) disponíveis para erguer num terreno vazio,
-## ordenados pela variante visual.
+## ordenados pelo custo crescente (valor base; empate pela variante visual).
 func get_house_prefabs() -> Array[PropertyTypeConfig]:
 	ensure_defaults()
 	var list: Array[PropertyTypeConfig] = []
@@ -71,7 +71,9 @@ func get_house_prefabs() -> Array[PropertyTypeConfig]:
 		if pt.house_variant >= 0:
 			list.append(pt)
 	list.sort_custom(func(a: PropertyTypeConfig, b: PropertyTypeConfig) -> bool:
-		return a.house_variant < b.house_variant
+		if a.base_price == b.base_price:
+			return a.house_variant < b.house_variant
+		return a.base_price < b.base_price
 	)
 	return list
 
