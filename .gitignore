@@ -1,0 +1,11 @@
+# Godot
+.godot/
+.mono/
+mono_crash.*.json
+export.cfg
+*.tmp
+*.log
+
+# Sistema
+.DS_Store
+Thumbs.db
