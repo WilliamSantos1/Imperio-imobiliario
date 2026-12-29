@@ -67,7 +67,8 @@ func _input(event: InputEvent) -> void:
 		return
 	if _cell_panel != null and _cell_panel.visible and event is InputEventMouseButton:
 		var mb: InputEventMouseButton = event as InputEventMouseButton
-		if mb.pressed and not _cell_panel.get_global_rect().has_point(mb.position):
+		# Só clique esquerdo fora fecha o painel; roda do mouse/scroll não fecha.
+		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT and not _cell_panel.get_global_rect().has_point(mb.position):
 			hide_cell_panel()
 
 
@@ -488,8 +489,11 @@ func _build_property_modal() -> void:
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	dim.gui_input.connect(func(event: InputEvent) -> void:
-		if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
-			close_property_modal()
+		# Só fecha em clique esquerdo no fundo; roda do mouse/scroll não pode fechar o modal.
+		if event is InputEventMouseButton:
+			var mb: InputEventMouseButton = event as InputEventMouseButton
+			if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+				close_property_modal()
 	)
 	_property_modal_root.add_child(dim)
 
@@ -865,7 +869,7 @@ func _refresh_property_modal() -> void:
 		_property_modal_body.add_child(HudTheme.make_label("CONSTRUIR NO LOTE", 10, HudTheme.TEXT_GOLD))
 		var pct: int = int(round(clampf(_game.game_config.construction_cost_pct, 0.0, 1.0) * 100.0))
 		_property_modal_body.add_child(HudTheme.make_label(
-			"Escolha um modelo para construir. Custo = %d%% do valor base do modelo; a obra consome os dias indicados." % pct,
+			"Escolha um modelo para construir. Custo = %d%% do valor de mercado do modelo neste lote; a obra consome os dias indicados." % pct,
 			11, HudTheme.TEXT_MUTED, true
 		))
 		for build_cfg in _game.game_config.get_house_prefabs():
@@ -1234,7 +1238,7 @@ func _format_percent(value: float) -> String:
 
 func _make_build_card(prop: PropertyData, build_cfg: PropertyTypeConfig) -> PanelContainer:
 	var chunk: ChunkData = _game.chunk_manager.get_chunk_by_id(prop.chunk_id)
-	var build_cost: int = _game.property_manager.get_build_cost(build_cfg, _game.game_config)
+	var build_cost: int = _game.property_manager.get_build_cost(prop, build_cfg, chunk, _game.game_config)
 	var build_rent: int = _game.property_manager.get_build_rent(prop, build_cfg, chunk)
 	var build_days: int = maxi(0, build_cfg.construction_days_cost)
 	var can_build: bool = _game.economy_manager.can_afford(build_cost)
