@@ -89,6 +89,14 @@ Valores vigentes em `MEMORIA.md`.
 - 2026-12-29 — Correção de UI: painel do lote sem o aviso de venda de 90%; botão de engrenagem
   no painel abre modal com `Vender lote`, `Demolir lote` e, em terreno vazio, a lista de modelos
   construíveis com imagem de prévia e informações.
+- 2026-12-29 — Correção (substitui o custo de 80% do valor base seco): custo de construção = 80%
+  do **valor de mercado do prefab no lote** (`round(round(base_price × renda da chunk × (1 +
+  bônus dos prédios especiais)) × construction_cost_pct)`, `construction_cost_pct = 0,80`), via
+  `PropertyManager.get_build_cost(prop, target_cfg, chunk, game_config)`; em Baixa Renda sem
+  bônus: Térrea R$ 8.160, Tijolo R$ 10.880, Sobrado R$ 13.600, Moderna R$ 17.680.
+- 2026-12-29 — Correção de UI: lista de modelos construíveis ordenada por custo crescente
+  (`GameConfig.get_house_prefabs()` por `base_price` crescente); roda do mouse fora do modal ou
+  do painel não fecha mais (só clique esquerdo fora, ✕, Esc ou vender fecham o modal).
 - Pendente/em aberto: confirmar tempos de obra (4/5/6/8), definir custo/prazo de demolição e se
   a obra deve ter estado em andamento (hoje resolvida na ação).
 - 2026-12-29 — Save v2; save v1 carrega com preço/aluguel recalculados pelos fatores (aviso no

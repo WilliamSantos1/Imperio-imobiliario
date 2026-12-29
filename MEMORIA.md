@@ -77,8 +77,9 @@ Histórico detalhado fica em `agentes/<papel>/historico.md`; planos ficam em `pl
     compra 1 dia; marketing 2 dias; `house_variant = -1`, obra 0 (não é construível).
   - `GameConfig.resolve_property_type_id(cell_type, visual_variant)` escolhe o prefab de casa
     pela variante visual da célula; `GameConfig.get_house_prefabs()` lista as construções
-    disponíveis (ordenadas pela variante); carregar save antigo com `property_type_id = "house"`
-    resolve o prefab pela mesma variante do mapa e recalcula os valores.
+    disponíveis ordenadas por custo crescente (`base_price`, desempate pela variante); carregar
+    save antigo com `property_type_id = "house"` resolve o prefab pela mesma variante do mapa e
+    recalcula os valores.
 - **Compra:** só propriedades `AVAILABLE`; vira `OWNED` / `VACANT`; entra no inventário.
 - **Venda:** qualquer propriedade `OWNED` do jogador (desocupada ou alugada) pode ser vendida
   imediatamente por **90% do valor efetivamente pago na compra** (`round(purchase_price × 0,90)`,
@@ -89,12 +90,14 @@ Histórico detalhado fica em `agentes/<papel>/historico.md`; planos ficam em `pl
   `PropertyManager.get_sale_price(prop, game_config)` e `sell_property` (emite `property_sold`);
   a UI expõe a venda no modal de gerenciamento do lote (botão de engrenagem) e no inventário.
 - **Construção (terreno vazio possuído):** no modal de gerenciamento de um `empty_lot` do
-  jogador, a seção `CONSTRUIR NO LOTE` lista os 4 prefabs de casa (imagem de prévia do modelo
-  recortada do atlas + nome, custo, prazo em dias, aluguel previsto e botão `Construir`/`Sem
-  saldo`). O custo é **80% do valor base do prefab** (`round(base_price ×
-  construction_cost_pct)`, `GameConfig.construction_cost_pct = 0,80`, sem multiplicadores do
-  lote), via `PropertyManager.get_build_cost(target_cfg, game_config)`: Térrea R$ 9.600,
-  Tijolo R$ 12.800, Sobrado R$ 16.000, Moderna R$ 20.800. Ao construir
+  jogador, a seção `CONSTRUIR NO LOTE` lista os 4 prefabs de casa em **ordem crescente de custo
+  de construção** (imagem de prévia do modelo recortada do atlas + nome, custo, prazo em dias,
+  aluguel previsto e botão `Construir`/`Sem saldo`). O custo é **80% do valor de mercado do
+  prefab no lote** (`round(round(base_price × renda da chunk × (1 + bônus dos prédios especiais))
+  × construction_cost_pct)`, `GameConfig.construction_cost_pct = 0,80`), via
+  `PropertyManager.get_build_cost(prop, target_cfg, chunk, game_config)`: em lote de Baixa Renda
+  sem prédios especiais, Térrea R$ 8.160, Tijolo R$ 10.880, Sobrado R$ 13.600, Moderna
+  R$ 17.680 (valores acompanham os fatores do lote). Ao construir
   (`GameManager.action_build_property`), paga-se o custo na hora, consome-se
   `construction_days_cost` dias (`time_manager.consume_days`, que pode disparar o fechamento
   mensal já com a casa nova) e a célula vira `HOUSE` com a variante visual do prefab e o imóvel
@@ -137,12 +140,13 @@ Histórico detalhado fica em `agentes/<papel>/historico.md`; planos ficam em `pl
   aviso de venda com perda e sem botões inline de vender/demolir/construir. No cabeçalho do
   painel há um botão de engrenagem (`⚙`, somente em lote próprio) que abre o modal
   `OPÇÕES DO LOTE`: lote construído mostra `Vender lote (valor)` e `Demolir lote`; terreno vazio
-  mostra `Vender lote (valor)` e a lista `CONSTRUIR NO LOTE` com imagem de prévia de cada prefab
-  e suas informações (custo, dias de obra, aluguel previsto, botão `Construir`/`Sem saldo`). O
-  modal atualiza o conteúdo após construir/demolir e fecha ao vender ou clicar fora/✕/Esc. O
-  inventário mostra taxa por imóvel e o botão de venda com o valor de 90% do pago; o resumo
-  mensal mostra `Taxas pagas`, `Imóveis taxados`, `Saldo em caixa` e lista eventuais vendas
-  forçadas.
+  mostra `Vender lote (valor)` e a lista `CONSTRUIR NO LOTE`, ordenada do modelo mais barato ao
+  mais caro, com imagem de prévia de cada prefab e suas informações (custo, dias de obra, aluguel
+  previsto, botão `Construir`/`Sem saldo`). O modal atualiza o conteúdo após construir/demolir e
+  fecha ao vender, no ✕, no Esc ou em clique esquerdo fora dele — roda do mouse/scroll fora não
+  fecha o modal nem o painel do lote. O inventário mostra taxa por imóvel e o botão de venda com
+  o valor de 90% do pago; o resumo mensal mostra `Taxas pagas`, `Imóveis taxados`, `Saldo em
+  caixa` e lista eventuais vendas forçadas.
 - **Observação:** `property_types` e `unlock_objectives` não estão preenchidos nos `.tres`; valem
   os defaults montados em `game_config.gd`.
 
@@ -165,6 +169,7 @@ Histórico detalhado fica em `agentes/<papel>/historico.md`; planos ficam em `pl
 | 2026-12-29 | Casa possuída pode ser demolida sem custo/dias/reembolso, virando `empty_lot` (célula `EMPTY`); inquilino sai e o `purchase_price` acumulado é mantido | Pedido do dono do jogo: demolir construção de imóvel adquirido e voltar a terreno vazio |
 | 2026-12-29 | Custo de construção = 80% do valor base do prefab (`construction_cost_pct = 0,80`, sem multiplicadores do lote) | Correção do dono do jogo: custo da obra deve ser 80% do valor base da casa |
 | 2026-12-29 | Ações de gerenciar o lote (vender, demolir, construir) ficam num modal aberto pelo botão de engrenagem no painel do lote; o aviso de venda de 90% sai do painel | Correção do dono do jogo: painel de informações mais limpo, sem aviso de venda, com modal de opções e lista de modelos com imagem |
+| 2026-12-29 | Custo de construção = 80% do valor de mercado do prefab no lote (renda da chunk × prédios especiais); lista de modelos em ordem crescente de custo; roda do mouse fora não fecha modal/painel | Correção do dono do jogo: usar valor de mercado como base, ordenar do mais barato ao mais caro e evitar fechamento acidental no scroll |
 
 ## A definir (não assumir como decidido)
 

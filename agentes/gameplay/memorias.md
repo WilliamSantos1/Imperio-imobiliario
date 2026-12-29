@@ -17,11 +17,13 @@ Decisões do projeto inteiro vão em `MEMORIA.md`.
 - Construção/demolição alteram simultaneamente `CellData.type`/`visual_variant` e o
   `PropertyData` (tipo, preço/aluguel, ocupação); `GameManager` chama `MapManager.refresh_cell`
   para repintar o tile e sincroniza inventário/objetivos.
-- `PropertyManager.get_build_cost(target_cfg, game_config)` usa `construction_cost_pct`
-  (80% do `base_price` do prefab, sem fatores do lote); `get_build_rent` continua usando
+- `PropertyManager.get_build_cost(prop, target_cfg, chunk, game_config)` aplica
+  `construction_cost_pct` (80%) sobre o valor de mercado do prefab no lote
+  (`round(base_price × _get_lot_value_multiplier(prop, chunk))`); `get_build_rent` usa o mesmo
   `_get_lot_value_multiplier` (renda da chunk × bônus de prédios especiais do lote).
   `build_property` soma o custo ao `purchase_price` acumulado e `demolish_property` preserva o
-  `purchase_price`.
+  `purchase_price`. `GameConfig.get_house_prefabs()` ordena por `base_price` crescente (equivale
+  a custo crescente no mesmo lote).
 
 ## Decisões
 - 2026-12-29: preço e aluguel base fixos por tipo (Casa 15000/2600; Terreno Vazio 8000/1200);
@@ -36,11 +38,13 @@ Decisões do projeto inteiro vão em `MEMORIA.md`.
 - 2026-12-29: casas são 4 prefabs mapeados por `PropertyTypeConfig.house_variant` (0..3) à
   variante visual do tile (`TilesetBuilder`); `GameConfig.resolve_property_type_id` faz a
   resolução e a carga do save também re-resolve pela célula, migrando o id antigo `house`.
-- 2026-12-29: construção em terreno vazio paga **80% do valor base do prefab**
-  (`construction_cost_pct = 0,80`, sem multiplicadores do lote: Térrea R$ 9.600, Tijolo
-  R$ 12.800, Sobrado R$ 16.000, Moderna R$ 20.800) e consome `construction_days_cost` dias
-  (Térrea 4, Tijolo 5, Sobrado 6, Moderna 8); o custo soma ao `purchase_price` (base da venda
-  de 90%). Demolição é grátis, sem dias e sem reembolso; o `purchase_price` acumulado permanece.
+- 2026-12-29: construção em terreno vazio paga **80% do valor de mercado do prefab no lote**
+  (`construction_cost_pct = 0,80` sobre `base_price × renda da chunk × (1 + bônus dos prédios
+  especiais)`; em Baixa Renda sem bônus: Térrea R$ 8.160, Tijolo R$ 10.880, Sobrado R$ 13.600,
+  Moderna R$ 17.680) e consome `construction_days_cost` dias (Térrea 4, Tijolo 5, Sobrado 6,
+  Moderna 8); o custo soma ao `purchase_price` (base da venda de 90%). Demolição é grátis, sem
+  dias e sem reembolso; o `purchase_price` acumulado permanece. `GameConfig.get_house_prefabs()`
+  lista os prefabs por custo crescente (`base_price`).
 
 ## Armadilhas conhecidas
 - Não reintroduzir ajuste de preço na chunk 0 (`starting_affordable_ceiling` foi removido):

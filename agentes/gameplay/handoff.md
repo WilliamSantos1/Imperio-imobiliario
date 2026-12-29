@@ -18,13 +18,16 @@ Não define layout visual nem fluxo de telas (isso é `ui`).
   mensal de 1% do valor de mercado por imóvel adquirido e venda automática das propriedades mais
   baratas quando o saldo não cobre as taxas; save v3 (`purchase_price`) com migração de v1/v2.
 - Entregue em 2026-12-29: construção de prefabs de casa em terreno vazio possuído (paga 80% do
-  valor base do prefab via `construction_cost_pct = 0,80`, sem fatores do lote, e consome
+  valor de mercado do prefab no lote — `base_price × renda da chunk × (1 + bônus dos prédios
+  especiais)` × `construction_cost_pct = 0,80`, via
+  `PropertyManager.get_build_cost(prop, target_cfg, chunk, game_config)` — e consome
   `construction_days_cost` dias; célula e imóvel mudam para o prefab, custo soma ao
   `purchase_price`) e demolição de casa possuída (vira terreno vazio sem custo/dias/reembolso,
-  mantém `purchase_price`).
+  mantém `purchase_price`). `GameConfig.get_house_prefabs()` ordena os prefabs por custo
+  crescente (`base_price`).
 - Plano ativo: `planos/em-execucao/base-regras-e-conteudo.md`
-- Últimos commits de referência: `fix(gameplay): define custo de construção como 80% do valor base do prefab`
-  e `feat(ui): move ações do lote para modal de gerenciamento`
+- Últimos commits de referência: `fix(gameplay): calcula custo de construção pelo valor de mercado`
+  e `fix(ui): corrige fechamento do modal no scroll e ordena modelos por custo`
 
 ## Próximo passo
 1. Consolidar `planos/artefatos/base-regras.md` com as regras vigentes e as decisões já fechadas

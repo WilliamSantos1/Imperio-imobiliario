@@ -17,10 +17,12 @@ Não altera regras de negócio nem cálculos de economia (isso é `gameplay`).
   caixa e lista de vendas automáticas quando o saldo não cobre as taxas.
 - Entregue em 2026-12-29: painel do lote sem aviso de venda de 90% e sem ações inline; botão de
   engrenagem `⚙` no cabeçalho (lote próprio) abre o modal `OPÇÕES DO LOTE` com `Vender lote`,
-  `Demolir lote` e, em terreno vazio, cards dos 4 prefabs com imagem de prévia, custo (80% do
-  valor base), dias de obra, aluguel previsto e botão `Construir`/`Sem saldo`.
+  `Demolir lote` e, em terreno vazio, cards dos 4 prefabs em ordem crescente de custo de
+  construção, com imagem de prévia, custo (80% do valor de mercado do prefab no lote), dias de
+  obra, aluguel previsto e botão `Construir`/`Sem saldo`. O modal só fecha com clique esquerdo
+  fora, `✕`, `Esc` ou ao vender — roda do mouse/scroll fora não fecha o modal nem o painel.
 - Plano ativo: `planos/em-execucao/base-ui.md`
-- Último commit de referência: `feat(ui): move ações do lote para modal de gerenciamento`
+- Último commit de referência: `fix(ui): corrige fechamento do modal no scroll e ordena modelos por custo`
 
 ## Próximo passo
 1. Ler o plano ativo, `scripts/ui/` e `scripts/core/game_manager.gd`.
