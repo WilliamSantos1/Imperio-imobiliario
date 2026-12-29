@@ -63,20 +63,21 @@ Histórico detalhado fica em `agentes/<papel>/historico.md`; planos ficam em `pl
 - **Tipos de propriedade (defaults em código, `ensure_defaults()`):**
   - Casas são 4 prefabs (modelos), cada um ligado a uma variante visual do tile
     (`PropertyTypeConfig.house_variant` 0..3, mesma ordem de `TilesetBuilder`); todos têm
-    80% de chance de alugar por mês quando vagos, 14% de saída do inquilino, compra 2 dias e
-    marketing 3 dias:
+    80% de chance de alugar por mês quando vagos, 14% de saída do inquilino, compra 2 dias,
+    marketing 3 dias e tempo de obra próprio (`PropertyTypeConfig.construction_days_cost`):
     - `house_terrea` — Casa Térrea (variante 0, telhado terracota): preço base R$ 12.000;
-      aluguel base R$ 2.100.
+      aluguel base R$ 2.100; obra 4 dias.
     - `house_sobrado` — Sobrado (variante 1, telhado azul-ardósia): preço base R$ 20.000;
-      aluguel base R$ 3.500.
+      aluguel base R$ 3.500; obra 6 dias.
     - `house_moderna` — Casa Moderna (variante 2, laje com ar-condicionado): preço base
-      R$ 26.000; aluguel base R$ 4.500.
+      R$ 26.000; aluguel base R$ 4.500; obra 8 dias.
     - `house_tijolo` — Casa de Tijolo (variante 3, telhado de tijolo): preço base R$ 16.000;
-      aluguel base R$ 2.800.
+      aluguel base R$ 2.800; obra 5 dias.
   - `empty_lot` — Terreno Vazio: preço base R$ 8.000; aluguel base R$ 1.200; 70% / 16%;
-    compra 1 dia; marketing 2 dias.
+    compra 1 dia; marketing 2 dias; `house_variant = -1`, obra 0 (não é construível).
   - `GameConfig.resolve_property_type_id(cell_type, visual_variant)` escolhe o prefab de casa
-    pela variante visual da célula; carregar save antigo com `property_type_id = "house"`
+    pela variante visual da célula; `GameConfig.get_house_prefabs()` lista as construções
+    disponíveis (ordenadas pela variante); carregar save antigo com `property_type_id = "house"`
     resolve o prefab pela mesma variante do mapa e recalcula os valores.
 - **Compra:** só propriedades `AVAILABLE`; vira `OWNED` / `VACANT`; entra no inventário.
 - **Venda:** qualquer propriedade `OWNED` do jogador (desocupada ou alugada) pode ser vendida
@@ -87,6 +88,21 @@ Histórico detalhado fica em `agentes/<papel>/historico.md`; planos ficam em `pl
   `purchased_on_month_index = -1`, `months_owned = 0` e `total_earned = 0`; sai do inventário.
   `PropertyManager.get_sale_price(prop, game_config)` e `sell_property` (emite `property_sold`);
   a UI expõe "Vender por ..." no painel do lote e no inventário.
+- **Construção (terreno vazio possuído):** no painel de um `empty_lot` do jogador, a seção
+  `CONSTRUIR NO LOTE` lista os 4 prefabs de casa com custo, prazo em dias e aluguel previsto. O
+  custo é o **valor de mercado do prefab naquele lote** (mesma fórmula: `round(base_price ×
+  renda da chunk × (1 + bônus dos prédios especiais))`, via `PropertyManager.get_build_cost`).
+  Ao construir (`GameManager.action_build_property`), paga-se o custo na hora, consome-se
+  `construction_days_cost` dias (`time_manager.consume_days`, que pode disparar o fechamento
+  mensal já com a casa nova) e a célula vira `HOUSE` com a variante visual do prefab e o imóvel
+  vira o tipo escolhido (`price`/`aluguel` recalculados, ocupação `VACANT`, chances do tipo).
+  O custo da obra **soma ao `purchase_price`** (valor pago acumulado: terreno + obras), que
+  segue sendo a base da venda de 90%. Saldo insuficiente ou tipo inválido não altera nada.
+- **Demolição:** uma casa possuída (`property_type_id != "empty_lot"`) pode ser demolida pelo
+  botão `Demolir construção` no painel do lote, sem custo em dinheiro nem em dias e sem
+  reembolso. A célula vira `EMPTY` e o imóvel vira `empty_lot` com preço/aluguel do terreno
+  vazio no lote; se houver inquilino, ele sai (`VACANT`). O `purchase_price` acumulado é mantido
+  (o investimento continua sendo a base da venda de 90%). Terreno vazio não pode ser demolido.
 - **Taxa mensal por propriedade:** toda propriedade adquirida paga mensalmente uma taxa de
   **1% do valor de mercado atual** (`round(price × monthly_property_tax_rate)`, configurável em
   `GameConfig.monthly_property_tax_rate = 0,01`; vale também para imóveis vagos). No fim do mês o
@@ -104,17 +120,22 @@ Histórico detalhado fica em `agentes/<papel>/historico.md`; planos ficam em `pl
   dinheiro; missões são sorteadas por tier com seed do mundo.
 - **Persistência:** `user://savegame.json` com versão 3. `PropertyData` guarda `purchase_price`,
   `base_price`, `base_rent`, `adjacent_special_buildings` e `special_bonus_pct`, além do
-  `price`/`monthly_rent` finais. Ao carregar, os valores são recalculados a partir dos fatores do
-  mapa (migra saves v1/v2; em save v2 sem `purchase_price`, imóvel próprio assume o valor de
-  mercado atual como base da venda).
+  `price`/`monthly_rent` finais. Construção/demolição alteram `CellData.type`/`visual_variant`
+  e `property_type_id`, que já são persistidos no save v3 (sem mudança de schema). Ao carregar,
+  os valores são recalculados a partir dos fatores e da célula do mapa (migra saves v1/v2; em
+  save v2 sem `purchase_price`, imóvel próprio assume o valor de mercado atual como base da
+  venda).
 - **UI do lote:** o painel de informações do lote exibe o tipo/prefab e a renda do setor no
   cabeçalho, e em "FATORES DE VALORIZAÇÃO" mostra `Renda do setor` (rótulo + multiplicador),
   `Prédios especiais (N)` com `+N%` **somente quando há prédios especiais adjacentes**,
   `Preço final` e `Aluguel mensal`. Preço base e aluguel base não aparecem no painel. Para lote
   próprio, mostra `Valor pago`, `Taxa mensal (-1%)`, `Total ganho`, `Meses em posse`, a regra de
-  venda (90% do pago) e o botão `Vender por ...` com o valor de venda; o inventário mostra taxa
-  por imóvel e o botão de venda com o valor de 90% do pago; o resumo mensal mostra `Taxas pagas`,
-  `Imóveis taxados`, `Saldo em caixa` e lista eventuais vendas forçadas.
+  venda (90% do pago) e o botão `Vender por ...` com o valor de venda. Terreno vazio próprio
+  mostra `CONSTRUIR NO LOTE` com uma linha por prefab (nome, custo, dias, aluguel previsto) e
+  botão `Construir` (ou `Sem saldo` desabilitado); casa própria mostra o botão
+  `Demolir construção` no rodapé. O inventário mostra taxa por imóvel e o botão de venda com o
+  valor de 90% do pago; o resumo mensal mostra `Taxas pagas`, `Imóveis taxados`, `Saldo em
+  caixa` e lista eventuais vendas forçadas.
 - **Observação:** `property_types` e `unlock_objectives` não estão preenchidos nos `.tres`; valem
   os defaults montados em `game_config.gd`.
 
@@ -133,6 +154,8 @@ Histórico detalhado fica em `agentes/<papel>/historico.md`; planos ficam em `pl
 | 2026-12-29 | Painel do lote deixa de exibir preço base e aluguel base; linha de prédios especiais só aparece se houver prédio especial adjacente | Manter o painel conciso e mostrar apenas fatores externos ativos |
 | 2026-12-29 | Taxa mensal por propriedade adquirida = 1% do valor de mercado atual (`monthly_property_tax_rate`), cobrada no fechamento do mês; sem saldo, venda automática das propriedades mais baratas até cobrir as taxas restantes | Pedido do dono do jogo: taxas mensais por imóvel adquirido e venda de imóveis para pagá-las quando faltar dinheiro; percentual 1% escolhido como padrão configurável |
 | 2026-12-29 | Save v3 guarda `purchase_price`; save v2 sem o campo usa o valor de mercado como base da venda | Manter compatibilidade com saves existentes |
+| 2026-12-29 | Terreno vazio possuído pode ser construído com qualquer prefab de casa pagando o valor de mercado do prefab no lote e consumindo os dias de obra (`construction_days_cost`: Térrea 4, Tijolo 5, Sobrado 6, Moderna 8); o custo soma ao `purchase_price` | Pedido do dono do jogo: construir edifícios (prefabs) em terreno vazio próprio com custo equivalente e tempo variável por tipo |
+| 2026-12-29 | Casa possuída pode ser demolida sem custo/dias/reembolso, virando `empty_lot` (célula `EMPTY`); inquilino sai e o `purchase_price` acumulado é mantido | Pedido do dono do jogo: demolir construção de imóvel adquirido e voltar a terreno vazio |
 
 ## A definir (não assumir como decidido)
 
@@ -140,6 +163,9 @@ Histórico detalhado fica em `agentes/<papel>/historico.md`; planos ficam em `pl
   eventos, dificuldade e condições de vitória/derrota.
 - Valor/forma final da taxa mensal por propriedade (hoje 1% do valor de mercado, configurável)
   e se imóveis vagos devem pagar o mesmo valor ou uma taxa reduzida (hoje pagam igual).
+- Ajuste fino dos tempos de obra por prefab (hoje 4/5/6/8 dias em `game_config.gd`), custo ou
+  prazo de demolição e se a obra deve ser um estado em andamento (hoje a obra é resolvida na
+  ação: paga, consome os dias e o imóvel já vira a construção).
 - Dinâmica futura dos fatores: reajuste/variação do nível de renda da chunk ou dos prédios
   especiais ao longo da partida (hoje definidos na geração e estáveis).
 - Ampliação de conteúdo: novos tipos de propriedade, construções especiais, regiões, objetivos e

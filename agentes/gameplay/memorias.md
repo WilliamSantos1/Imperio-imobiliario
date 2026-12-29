@@ -14,6 +14,12 @@ Decisões do projeto inteiro vão em `MEMORIA.md`.
   antigos; `GameConfig.get_sale_price` aplica a perda de 10% (`property_sale_loss_pct`).
 - `GameConfig.get_monthly_property_tax` calcula a taxa mensal (1% do `price`); a cobrança e as
   vendas forçadas ficam em `PropertyManager.process_monthly_cycle(economy, game_config)`.
+- Construção/demolição alteram simultaneamente `CellData.type`/`visual_variant` e o
+  `PropertyData` (tipo, preço/aluguel, ocupação); `GameManager` chama `MapManager.refresh_cell`
+  para repintar o tile e sincroniza inventário/objetivos.
+- `PropertyManager.get_build_cost`/`get_build_rent` reutilizam `_get_lot_value_multiplier`
+  (renda da chunk × bônus de prédios especiais do lote); `build_property` soma o custo ao
+  `purchase_price` acumulado e `demolish_property` preserva o `purchase_price`.
 
 ## Decisões
 - 2026-12-29: preço e aluguel base fixos por tipo (Casa 15000/2600; Terreno Vazio 8000/1200);
@@ -28,9 +34,18 @@ Decisões do projeto inteiro vão em `MEMORIA.md`.
 - 2026-12-29: casas são 4 prefabs mapeados por `PropertyTypeConfig.house_variant` (0..3) à
   variante visual do tile (`TilesetBuilder`); `GameConfig.resolve_property_type_id` faz a
   resolução e a carga do save também re-resolve pela célula, migrando o id antigo `house`.
+- 2026-12-29: construção em terreno vazio paga o valor de mercado do prefab no lote e consome
+  `construction_days_cost` dias (Térrea 4, Tijolo 5, Sobrado 6, Moderna 8); o custo soma ao
+  `purchase_price` (base da venda de 90%). Demolição é grátis, sem dias e sem reembolso; o
+  `purchase_price` acumulado permanece.
 
 ## Armadilhas conhecidas
 - Não reintroduzir ajuste de preço na chunk 0 (`starting_affordable_ceiling` foi removido):
   a acessibilidade vem dos valores base fixos com o multiplicador de Baixa Renda.
 - `PropertyData.from_dict` usa defaults para saves antigos, mas a fonte final dos valores após
   load é `refresh_property_values_from_map`.
+- Ao construir/demolir, capture `prop.get_paid_value()` antes de chamar `_apply_value_factors`
+  (que recalcula `price`) para não perder a base do valor pago acumulado.
+- Obra que cruza o fim do mês dispara `month_completed` dentro de `consume_days` já com a casa
+  nova: ela entra no fechamento (taxa/aluguel) e pode até ser vendida automaticamente se faltar
+  saldo para as taxas.

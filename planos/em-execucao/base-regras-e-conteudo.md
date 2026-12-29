@@ -77,6 +77,14 @@ Valores vigentes em `MEMORIA.md`.
   forçadas.
 - 2026-12-29 — Save v3 guarda `purchase_price`; saves v2/v1 carregam com fallback do valor de
   mercado para imóveis próprios sem `purchase_price`.
+- 2026-12-29 — Construção: em `empty_lot` do jogador, escolher um dos 4 prefabs paga o valor de
+  mercado do prefab no lote (mesma fórmula de fatores) e consome `construction_days_cost` dias
+  (Casa Térrea 4, Casa de Tijolo 5, Sobrado 6, Casa Moderna 8); célula vira `HOUSE` com a
+  variante do prefab e o imóvel vira o tipo escolhido. O custo soma ao `purchase_price`.
+- 2026-12-29 — Demolição: casa possuída vira `empty_lot` (célula `EMPTY`) sem custo, dias ou
+  reembolso; inquilino sai; `purchase_price` acumulado é mantido.
+- Pendente/em aberto: confirmar tempos de obra (4/5/6/8), definir custo/prazo de demolição e se
+  a obra deve ter estado em andamento (hoje resolvida na ação).
 - 2026-12-29 — Save v2; save v1 carrega com preço/aluguel recalculados pelos fatores (aviso no
   toast). Versões futuras são rejeitadas.
 - 2026-12-29 — Painel do lote exibe os fatores de valorização e o preço/aluguel finais; botões
