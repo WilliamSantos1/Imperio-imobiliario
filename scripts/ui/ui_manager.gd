@@ -611,9 +611,22 @@ func show_cell_panel(cell: CellData, prop: PropertyData, chunk: ChunkData) -> vo
 			buy_btn.pressed.connect(func() -> void: _game.action_buy_property(prop))
 			_cell_footer.add_child(buy_btn)
 		else:
+			var sale_price: int = _game.property_manager.get_sale_price(prop, _game.game_config)
+			var monthly_tax: int = _game.property_manager.get_monthly_tax(prop, _game.game_config)
+			var sale_loss_pct: int = int(round(_game.game_config.property_sale_loss_pct * 100.0))
 			_cell_content.add_child(_make_hsep())
+			_cell_content.add_child(_make_kv_row("Valor pago", EconomyManager.format_currency(prop.get_paid_value()), HudTheme.TEXT_MUTED))
+			_cell_content.add_child(_make_kv_row(
+				"Taxa mensal (-%s)" % _format_percent(_game.game_config.monthly_property_tax_rate * 100.0),
+				EconomyManager.format_currency(monthly_tax),
+				HudTheme.TEXT_AMBER
+			))
 			_cell_content.add_child(_make_kv_row("Total ganho", EconomyManager.format_currency(prop.total_earned), HudTheme.TEXT_GOLD))
 			_cell_content.add_child(_make_kv_row("Meses em posse", str(prop.months_owned), HudTheme.TEXT_PRIMARY))
+			_cell_content.add_child(HudTheme.make_label(
+				"Venda paga %d%% do valor pago. Taxa mensal cobrada no fim do mês; sem saldo, imóveis são vendidos automaticamente." % [100 - sale_loss_pct],
+				11, HudTheme.TEXT_MUTED, true
+			))
 
 			if prop.occupancy_state == PropertyData.OccupancyState.VACANT:
 				var rent_btn: Button = Button.new()
@@ -625,7 +638,7 @@ func show_cell_panel(cell: CellData, prop: PropertyData, chunk: ChunkData) -> vo
 				_cell_content.add_child(HudTheme.make_label("Esta propriedade está gerando aluguel todo fim de mês.", 11, HudTheme.TEXT_GREEN, true))
 
 			var sell_btn: Button = Button.new()
-			sell_btn.text = "Vender por %s" % EconomyManager.format_currency(prop.price)
+			sell_btn.text = "Vender por %s" % EconomyManager.format_currency(sale_price)
 			HudTheme.style_button(
 				sell_btn,
 				Color(0.42, 0.20, 0.20),
@@ -718,9 +731,11 @@ func refresh_inventory() -> void:
 
 	var owned: Array[PropertyData] = _game.property_manager.get_owned_properties()
 	var monthly_active: int = _game.property_manager.get_monthly_rent_potential()
-	_inventory_summary_label.text = "%d propriedade(s) · Renda ativa: %s/mês" % [
+	var monthly_taxes: int = _game.property_manager.get_total_monthly_taxes(_game.game_config)
+	_inventory_summary_label.text = "%d propriedade(s) · Renda ativa: %s/mês · Taxas: %s/mês" % [
 		owned.size(),
 		EconomyManager.format_currency(monthly_active),
+		EconomyManager.format_currency(monthly_taxes),
 	]
 
 	var items: Array[InventoryItemData] = _game.inventory_manager.get_items_by_category(_active_inv_category)
@@ -748,8 +763,11 @@ func refresh_inventory() -> void:
 
 		v.add_child(HudTheme.make_label(item.subtitle, 11, HudTheme.TEXT_MUTED, true))
 		if prop != null:
-			v.add_child(HudTheme.make_label("Aluguel: %s/mês · Ganho total: %s" % [
+			var monthly_tax: int = _game.property_manager.get_monthly_tax(prop, _game.game_config)
+			var sale_price: int = _game.property_manager.get_sale_price(prop, _game.game_config)
+			v.add_child(HudTheme.make_label("Aluguel: %s/mês · Taxa: %s/mês · Ganho total: %s" % [
 				EconomyManager.format_currency(prop.monthly_rent),
+				EconomyManager.format_currency(monthly_tax),
 				EconomyManager.format_currency(prop.total_earned),
 			], 11, HudTheme.TEXT_GOLD))
 
@@ -766,7 +784,7 @@ func refresh_inventory() -> void:
 			action_row.add_child(focus_btn)
 
 			var sell_btn: Button = Button.new()
-			sell_btn.text = "Vender %s" % EconomyManager.format_currency(prop.price)
+			sell_btn.text = "Vender %s" % EconomyManager.format_currency(sale_price)
 			sell_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			HudTheme.style_button(
 				sell_btn,
@@ -853,13 +871,35 @@ func show_monthly_summary(summary: Dictionary) -> void:
 	var paid_count: int = int(summary.get("paid_count", 0))
 	var rented_raw: Array = summary.get("newly_rented", [])
 	var vacated_raw: Array = summary.get("newly_vacated", [])
+	var taxes_paid: int = int(summary.get("taxes_paid", 0))
+	var taxed_count: int = int(summary.get("taxed_count", 0))
+	var forced_raw: Array = summary.get("forced_sales", [])
 
 	_monthly_body.add_child(HudTheme.make_label("Fechamento — %s" % m_label, 17, HudTheme.TEXT_GOLD))
 	_monthly_body.add_child(_make_hsep())
 	_monthly_body.add_child(_make_kv_row("Aluguéis recebidos", EconomyManager.format_currency(rent_received), HudTheme.TEXT_GREEN))
 	_monthly_body.add_child(_make_kv_row("Imóveis que pagaram", str(paid_count), HudTheme.TEXT_PRIMARY))
+	_monthly_body.add_child(_make_kv_row("Taxas pagas", "-%s" % EconomyManager.format_currency(taxes_paid), HudTheme.TEXT_AMBER if taxes_paid > 0 else HudTheme.TEXT_MUTED))
+	_monthly_body.add_child(_make_kv_row("Imóveis taxados", str(taxed_count), HudTheme.TEXT_PRIMARY))
 	_monthly_body.add_child(_make_kv_row("Novos contratos", str(rented_raw.size()), HudTheme.TEXT_GREEN))
 	_monthly_body.add_child(_make_kv_row("Desocupações", str(vacated_raw.size()), HudTheme.TEXT_AMBER if vacated_raw.size() > 0 else HudTheme.TEXT_MUTED))
+	if not forced_raw.is_empty():
+		_monthly_body.add_child(_make_hsep())
+		_monthly_body.add_child(HudTheme.make_label(
+			"Saldo insuficiente para as taxas: venda automática de imóveis",
+			12, HudTheme.TEXT_RED, true
+		))
+		for item in forced_raw:
+			if typeof(item) != TYPE_DICTIONARY:
+				continue
+			var sale_dict: Dictionary = item
+			_monthly_body.add_child(_make_kv_row(
+				String(sale_dict.get("name", "Imóvel")),
+				"+%s" % EconomyManager.format_currency(int(sale_dict.get("sale_price", 0))),
+				HudTheme.TEXT_GOLD
+			))
+	_monthly_body.add_child(_make_hsep())
+	_monthly_body.add_child(_make_kv_row("Saldo em caixa", EconomyManager.format_currency(_game.economy_manager.balance), HudTheme.TEXT_GOLD))
 
 	_monthly_modal.visible = true
 
@@ -994,6 +1034,12 @@ func _toggle_objectives_panel() -> void:
 
 func _format_multiplier(mult: float) -> String:
 	return ("×%.2f" % mult).replace(".", ",")
+
+
+func _format_percent(value: float) -> String:
+	if absf(value - round(value)) < 0.05:
+		return "%d%%" % int(round(value))
+	return ("%.1f%%" % value).replace(".", ",")
 
 
 func _make_kv_row(key: String, value: String, value_color: Color) -> HBoxContainer:
