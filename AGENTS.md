@@ -26,6 +26,7 @@ Império Imobiliário/        ← raiz do repositório = raiz do projeto Godot
 ├── scenes/                ← cenas (main.tscn)
 ├── scripts/               ← GDScript (core, map, economy, progression, time, ui, ...)
 ├── resources/             ← configurações .tres (GameConfig, MapConfig, ...)
+├── sprites/               ← imagens (placeholder de pet em sprites/pets/teste.png)
 ├── agentes/               ← 1 pasta por agente/subagent com função declarada a longo prazo
 │   ├── _MODELO/           ← copie esta pasta ao criar um novo agente
 │   └── <papel>/

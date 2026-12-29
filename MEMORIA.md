@@ -176,6 +176,7 @@ Histórico detalhado fica em `agentes/<papel>/historico.md`; planos ficam em `pl
 | 2026-12-29 | Custo de construção = 80% do valor base do prefab (`construction_cost_pct = 0,80`, sem multiplicadores do lote) | Correção do dono do jogo: custo da obra deve ser 80% do valor base da casa |
 | 2026-12-29 | Ações de gerenciar o lote (vender, demolir, construir) ficam num modal aberto pelo botão de engrenagem no painel do lote; o aviso de venda de 90% sai do painel | Correção do dono do jogo: painel de informações mais limpo, sem aviso de venda, com modal de opções e lista de modelos com imagem |
 | 2026-12-29 | Custo de construção = 80% do valor de mercado do prefab no lote (renda da chunk × prédios especiais); lista de modelos em ordem crescente de custo; roda do mouse fora não fecha modal/painel | Correção do dono do jogo: usar valor de mercado como base, ordenar do mais barato ao mais caro e evitar fechamento acidental no scroll |
+| 2026-12-29 | Novo sistema de pets (colecionáveis, **sem combate nesta etapa**): atributos, raridade independente de potencial 0–5, skills vazias, elementos por shader, texturas, aura, componente visual reutilizável, Debug Mode e preparação para o inventário; placeholder `sprites/pets/teste.png` | Pedido do dono do jogo; plano detalhado em `planos/em-execucao/sistema-de-pets.md`, responsável `gameplay` |
 
 ## A definir (não assumir como decidido)
 
