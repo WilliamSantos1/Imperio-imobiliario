@@ -32,6 +32,12 @@ Decisões do projeto inteiro vão em `MEMORIA.md`.
   não fecha); modelos listados em ordem crescente de custo de construção; custo exibido usa
   `get_build_cost(prop, build_cfg, chunk, game_config)` (80% do valor de mercado no lote).
 
+- Menu de objetivos: cada card é um `PanelContainer` com `mouse_filter = STOP` e
+  `gui_input` chamando `GameManager.action_focus_chunk`; labels e VBox/HBox internos usam
+  `MOUSE_FILTER_IGNORE` para o clique não ser engolido; o botão `Desbloquear Setor` fica dentro
+  do card e consome o próprio clique. Em `_input`, clique esquerdo fora fecha o menu, exceto no
+  botão `Objetivos` (que continua alternando) e na roda do mouse.
+
 ## Armadilhas conhecidas
 - Não mostrar o botão de engrenagem em lote à venda nem em células sem propriedade.
 - O botão de engrenagem usa o `property_id` guardado em `_cell_panel_prop_id`; limpe ao trocar

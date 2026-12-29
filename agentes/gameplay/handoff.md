@@ -25,9 +25,12 @@ Não define layout visual nem fluxo de telas (isso é `ui`).
   `purchase_price`) e demolição de casa possuída (vira terreno vazio sem custo/dias/reembolso,
   mantém `purchase_price`). `GameConfig.get_house_prefabs()` ordena os prefabs por custo
   crescente (`base_price`).
+- Entregue em 2026-12-29: desbloqueio de setor não consome mais dias (`unlock_days_cost` e
+  `default_unlock_days_cost` default 0; `action_unlock_chunk`/`action_claim_objective` não
+  chamam `consume_days`); `GameManager.action_focus_chunk` foca a câmera no setor.
 - Plano ativo: `planos/em-execucao/base-regras-e-conteudo.md`
 - Últimos commits de referência: `fix(gameplay): calcula custo de construção pelo valor de mercado`
-  e `fix(ui): corrige fechamento do modal no scroll e ordena modelos por custo`
+  e `feat(gameplay): desbloqueia setor sem dias e foca câmera no setor`
 
 ## Próximo passo
 1. Consolidar `planos/artefatos/base-regras.md` com as regras vigentes e as decisões já fechadas

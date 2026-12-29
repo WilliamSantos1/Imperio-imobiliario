@@ -33,7 +33,7 @@ Histórico detalhado fica em `agentes/<papel>/historico.md`; planos ficam em `pl
 - `scripts/economy/`: `EconomyManager`, `PropertyManager`, `InventoryManager`.
 - `scripts/time/`: `TimeManager` (calendário, custo em dias, virada mensal única).
 - `scripts/progression/`: `UnlockManager` (objetivos e desbloqueio de setores/chunks).
-- `scripts/persistence/`: `SaveManager` (JSON em `user://savegame.json`, `SAVE_VERSION = 2`,
+- `scripts/persistence/`: `SaveManager` (JSON em `user://savegame.json`, `SAVE_VERSION = 3`,
   salva mapa, economia, tempo, propriedades, inventário, objetivos e câmera; save v1 carrega
   com preço/aluguel recalculados pelos fatores; versões futuras são rejeitadas).
 - `scripts/core/game_manager.gd`: orquestra tudo por sinais e ações (`action_*`).
@@ -59,7 +59,9 @@ Histórico detalhado fica em `agentes/<papel>/historico.md`; planos ficam em `pl
     antigo ajuste de preço da chunk 0 foram removidos (os valores fixos mantêm a chunk inicial
     acessível com o saldo inicial).
 - **Tempo:** começa Dia 1, Mês 1, Ano 1; 30 dias por mês; comprar custa 2 dias (padrão), procurar
-  inquilino 3 dias, desbloquear setor 2 dias; "Passar Mês" manual (`advance_month_manual`).
+  inquilino 3 dias, desbloquear setor **não consome dias** (`unlock_days_cost` e
+  `default_unlock_days_cost` ficam em 0 e o desbloqueio não chama `consume_days`);
+  "Passar Mês" manual (`advance_month_manual`).
 - **Tipos de propriedade (defaults em código, `ensure_defaults()`):**
   - Casas são 4 prefabs (modelos), cada um ligado a uma variante visual do tile
     (`PropertyTypeConfig.house_variant` 0..3, mesma ordem de `TilesetBuilder`); todos têm
@@ -124,7 +126,11 @@ Histórico detalhado fica em `agentes/<papel>/historico.md`; planos ficam em `pl
 - **Progressão:** 12 objetivos em 4 tiers (1: 1 imóvel, 1 mês, R$ 25k em caixa; 2: 2 imóveis,
   2 alugados, R$ 5k de aluguel; 3: 4 imóveis, R$ 12k de aluguel, R$ 35k em caixa; 4: 6 imóveis,
   4 alugados, R$ 22k de aluguel). Cumprir objetivo libera chunk vizinho da fronteira + bônus em
-  dinheiro; missões são sorteadas por tier com seed do mundo.
+  dinheiro, sem custo em dias; missões são sorteadas por tier com seed do mundo. No menu de
+  objetivos, clicar no card de um setor desloca a câmera para o centro do setor (limitada à área
+  desbloqueada, via `GameManager.action_focus_chunk`); o menu fecha com clique esquerdo fora dele
+  (exceto no botão `Objetivos`, que continua alternando) ou ao clicar em `Desbloquear Setor`;
+  roda do mouse não fecha.
 - **Persistência:** `user://savegame.json` com versão 3. `PropertyData` guarda `purchase_price`,
   `base_price`, `base_rent`, `adjacent_special_buildings` e `special_bonus_pct`, além do
   `price`/`monthly_rent` finais. Construção/demolição alteram `CellData.type`/`visual_variant`

@@ -225,6 +225,21 @@ func action_advance_month_manual() -> void:
 		ui_manager.show_toast("Aguarde a conclusão do mês atual.", HudTheme.TEXT_AMBER)
 
 
+func action_focus_chunk(chunk_id: int) -> void:
+	var chunk: ChunkData = chunk_manager.get_chunk_by_id(chunk_id)
+	if chunk == null:
+		return
+	camera_controller.focus_on_world_pixel(_get_chunk_center_px(chunk))
+
+
+func _get_chunk_center_px(chunk: ChunkData) -> Vector2:
+	var origin: Vector2i = chunk.get_origin_cell()
+	return Vector2(
+		(origin.x + chunk.cols * 0.5) * map_config.tile_size,
+		(origin.y + chunk.rows * 0.5) * map_config.tile_size
+	)
+
+
 func action_unlock_chunk(chunk_id: int) -> void:
 	var target_chunk: ChunkData = chunk_manager.get_chunk_by_id(chunk_id)
 	if target_chunk == null:
@@ -246,16 +261,8 @@ func action_unlock_chunk(chunk_id: int) -> void:
 		msg += " (+%s)" % EconomyManager.format_currency(obj.reward_bonus_money)
 	ui_manager.show_toast(msg, HudTheme.TEXT_GOLD)
 
-	var days_cost: int = obj.unlock_days_cost if obj != null else game_config.default_unlock_days_cost
-	if days_cost > 0:
-		time_manager.consume_days(days_cost)
-
-	var origin: Vector2i = target_chunk.get_origin_cell()
-	var center_px: Vector2 = Vector2(
-		(origin.x + target_chunk.cols * 0.5) * map_config.tile_size,
-		(origin.y + target_chunk.rows * 0.5) * map_config.tile_size
-	)
-	camera_controller.focus_on_world_pixel(center_px)
+	# Desbloquear setor não consome dias.
+	camera_controller.focus_on_world_pixel(_get_chunk_center_px(target_chunk))
 	ui_manager.refresh_all()
 
 
@@ -284,16 +291,8 @@ func action_claim_objective(objective_id: String) -> void:
 		msg += " (+%s)" % EconomyManager.format_currency(target_obj.reward_bonus_money)
 	ui_manager.show_toast(msg, HudTheme.TEXT_GOLD)
 
-	if target_obj.unlock_days_cost > 0:
-		time_manager.consume_days(target_obj.unlock_days_cost)
-
-	# Foca suavemente no centro do novo setor liberado
-	var origin: Vector2i = unlocked.get_origin_cell()
-	var center_px: Vector2 = Vector2(
-		(origin.x + unlocked.cols * 0.5) * map_config.tile_size,
-		(origin.y + unlocked.rows * 0.5) * map_config.tile_size
-	)
-	camera_controller.focus_on_world_pixel(center_px)
+	# Desbloquear setor não consome dias; foca suavemente no centro do novo setor liberado.
+	camera_controller.focus_on_world_pixel(_get_chunk_center_px(unlocked))
 	ui_manager.refresh_all()
 
 

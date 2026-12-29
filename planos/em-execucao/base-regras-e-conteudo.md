@@ -97,6 +97,9 @@ Valores vigentes em `MEMORIA.md`.
 - 2026-12-29 — Correção de UI: lista de modelos construíveis ordenada por custo crescente
   (`GameConfig.get_house_prefabs()` por `base_price` crescente); roda do mouse fora do modal ou
   do painel não fecha mais (só clique esquerdo fora, ✕, Esc ou vender fecham o modal).
+- 2026-12-29 — Desbloqueio de setor não consome mais dias: `unlock_days_cost` e
+  `default_unlock_days_cost` têm default 0 e `action_unlock_chunk`/`action_claim_objective` não
+  chamam `time_manager.consume_days`; o desbloqueio continua pagando o bônus do objetivo.
 - Pendente/em aberto: confirmar tempos de obra (4/5/6/8), definir custo/prazo de demolição e se
   a obra deve ter estado em andamento (hoje resolvida na ação).
 - 2026-12-29 — Save v2; save v1 carrega com preço/aluguel recalculados pelos fatores (aviso no

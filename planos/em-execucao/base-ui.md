@@ -51,5 +51,12 @@ consistente e sem recriar regras de negócio no código de UI.
 - Resolução mínima alvo e suporte a gamepad?
 - Textos apenas em português?
 
+## Notas e decisões
+- 2026-12-29 — Menu de objetivos: clicar no card de um setor foca a câmera no centro do setor
+  (`GameManager.action_focus_chunk`; cards com `mouse_filter = STOP` e labels/botões internos
+  sem interceptar o clique do card); o menu fecha com clique esquerdo fora dele (exceto no botão
+  `Objetivos`) e ao clicar em `Desbloquear Setor`; botão de desbloqueio não exibe mais custo em
+  dias.
+
 ## Artefatos
 - `planos/artefatos/base-ui.md` — a criar

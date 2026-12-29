@@ -13,7 +13,7 @@ extends Resource
 @export_range(7, 60, 1) var days_per_month: int = 30
 @export var default_purchase_days_cost: int = 2
 @export var default_marketing_days_cost: int = 3
-@export var default_unlock_days_cost: int = 2
+@export var default_unlock_days_cost: int = 0
 
 @export_group("Mercado Imobiliário")
 ## Perda percentual na venda em relação ao valor efetivamente pago na compra (0.10 = -10%).
@@ -120,68 +120,68 @@ func ensure_defaults() -> void:
 
 	if unlock_objectives.is_empty():
 		unlock_objectives = [
-			# Tier 1 (chunks adjacentes à inicial)
+			# Tier 1 (chunks adjacentes à inicial) — desbloquear setor não consome dias.
 			UnlockObjectiveConfig.create_default(
 				"t1_buy_1", "Primeiro Investimento",
 				"Adquira 1 propriedade no mapa.",
-				UnlockObjectiveConfig.MetricType.PROPERTIES_OWNED, 1, 2, 2000, 1
+				UnlockObjectiveConfig.MetricType.PROPERTIES_OWNED, 1, 0, 2000, 1
 			),
 			UnlockObjectiveConfig.create_default(
 				"t1_month_1", "Virada de Mês",
 				"Conclua 1 mês no calendário.",
-				UnlockObjectiveConfig.MetricType.MONTHS_PASSED, 1, 2, 2500, 1
+				UnlockObjectiveConfig.MetricType.MONTHS_PASSED, 1, 0, 2500, 1
 			),
 			UnlockObjectiveConfig.create_default(
 				"t1_cash_25k", "Reserva Inicial",
 				"Alcance R$ 25.000 em caixa.",
-				UnlockObjectiveConfig.MetricType.CURRENT_MONEY, 25000, 2, 2000, 1
+				UnlockObjectiveConfig.MetricType.CURRENT_MONEY, 25000, 0, 2000, 1
 			),
 			# Tier 2
 			UnlockObjectiveConfig.create_default(
 				"t2_buy_2", "Portfólio Inicial",
 				"Possua 2 propriedades no mapa.",
-				UnlockObjectiveConfig.MetricType.PROPERTIES_OWNED, 2, 2, 4000, 2
+				UnlockObjectiveConfig.MetricType.PROPERTIES_OWNED, 2, 0, 4000, 2
 			),
 			UnlockObjectiveConfig.create_default(
 				"t2_rented_2", "Renda Ativa",
 				"Tenha 2 propriedades alugadas ao mesmo tempo.",
-				UnlockObjectiveConfig.MetricType.RENTED_PROPERTIES, 2, 2, 4500, 2
+				UnlockObjectiveConfig.MetricType.RENTED_PROPERTIES, 2, 0, 4500, 2
 			),
 			UnlockObjectiveConfig.create_default(
 				"t2_rent_5k", "Primeiros Aluguéis",
 				"Acumule R$ 5.000 em aluguéis recebidos.",
-				UnlockObjectiveConfig.MetricType.TOTAL_RENT_EARNED, 5000, 2, 4000, 2
+				UnlockObjectiveConfig.MetricType.TOTAL_RENT_EARNED, 5000, 0, 4000, 2
 			),
 			# Tier 3
 			UnlockObjectiveConfig.create_default(
 				"t3_buy_4", "Expansão Urbana",
 				"Possua 4 propriedades.",
-				UnlockObjectiveConfig.MetricType.PROPERTIES_OWNED, 4, 2, 6500, 3
+				UnlockObjectiveConfig.MetricType.PROPERTIES_OWNED, 4, 0, 6500, 3
 			),
 			UnlockObjectiveConfig.create_default(
 				"t3_rent_12k", "Fluxo de Caixa",
 				"Acumule R$ 12.000 em aluguéis recebidos.",
-				UnlockObjectiveConfig.MetricType.TOTAL_RENT_EARNED, 12000, 2, 7000, 3
+				UnlockObjectiveConfig.MetricType.TOTAL_RENT_EARNED, 12000, 0, 7000, 3
 			),
 			UnlockObjectiveConfig.create_default(
 				"t3_cash_35k", "Capital Sólido",
 				"Alcance R$ 35.000 em caixa.",
-				UnlockObjectiveConfig.MetricType.CURRENT_MONEY, 35000, 2, 6000, 3
+				UnlockObjectiveConfig.MetricType.CURRENT_MONEY, 35000, 0, 6000, 3
 			),
 			# Tier 4+ (Classe Alta)
 			UnlockObjectiveConfig.create_default(
 				"t4_buy_6", "Império Imobiliário",
 				"Possua 6 propriedades.",
-				UnlockObjectiveConfig.MetricType.PROPERTIES_OWNED, 6, 2, 10000, 4
+				UnlockObjectiveConfig.MetricType.PROPERTIES_OWNED, 6, 0, 10000, 4
 			),
 			UnlockObjectiveConfig.create_default(
 				"t4_rented_4", "Alta Ocupação",
 				"Tenha 4 propriedades alugadas ao mesmo tempo.",
-				UnlockObjectiveConfig.MetricType.RENTED_PROPERTIES, 4, 2, 11000, 4
+				UnlockObjectiveConfig.MetricType.RENTED_PROPERTIES, 4, 0, 11000, 4
 			),
 			UnlockObjectiveConfig.create_default(
 				"t4_rent_22k", "Barão do Aluguel",
 				"Acumule R$ 22.000 em aluguéis recebidos.",
-				UnlockObjectiveConfig.MetricType.TOTAL_RENT_EARNED, 22000, 2, 12000, 4
+				UnlockObjectiveConfig.MetricType.TOTAL_RENT_EARNED, 22000, 0, 12000, 4
 			),
 		]

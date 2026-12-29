@@ -21,8 +21,12 @@ Não altera regras de negócio nem cálculos de economia (isso é `gameplay`).
   construção, com imagem de prévia, custo (80% do valor de mercado do prefab no lote), dias de
   obra, aluguel previsto e botão `Construir`/`Sem saldo`. O modal só fecha com clique esquerdo
   fora, `✕`, `Esc` ou ao vender — roda do mouse/scroll fora não fecha o modal nem o painel.
+- Entregue em 2026-12-29: menu de objetivos com cards clicáveis que focam a câmera no setor
+  (`action_focus_chunk`), fechamento com clique esquerdo fora (exceto no botão `Objetivos`) e ao
+  clicar em `Desbloquear Setor`; botões de desbloqueio (menu e painel do setor bloqueado) sem
+  custo em dias.
 - Plano ativo: `planos/em-execucao/base-ui.md`
-- Último commit de referência: `fix(ui): corrige fechamento do modal no scroll e ordena modelos por custo`
+- Último commit de referência: `feat(gameplay): desbloqueia setor sem dias e foca câmera no setor`
 
 ## Próximo passo
 1. Ler o plano ativo, `scripts/ui/` e `scripts/core/game_manager.gd`.

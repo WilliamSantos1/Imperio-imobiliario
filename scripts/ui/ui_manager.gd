@@ -70,6 +70,12 @@ func _input(event: InputEvent) -> void:
 		# Só clique esquerdo fora fecha o painel; roda do mouse/scroll não fecha.
 		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT and not _cell_panel.get_global_rect().has_point(mb.position):
 			hide_cell_panel()
+	if _objectives_panel != null and _objectives_panel.visible and event is InputEventMouseButton:
+		var obj_mb: InputEventMouseButton = event as InputEventMouseButton
+		if obj_mb.pressed and obj_mb.button_index == MOUSE_BUTTON_LEFT:
+			var on_toggle_btn: bool = _obj_toggle_btn != null and _obj_toggle_btn.get_global_rect().has_point(obj_mb.position)
+			if not on_toggle_btn and not _objectives_panel.get_global_rect().has_point(obj_mb.position):
+				_objectives_panel.visible = false
 
 
 func _process(delta: float) -> void:
@@ -781,7 +787,7 @@ func show_locked_chunk_panel(chunk: ChunkData) -> void:
 
 		if claimable:
 			var claim_btn: Button = Button.new()
-			claim_btn.text = "Desbloquear Setor (-%d dia(s))" % obj.unlock_days_cost
+			claim_btn.text = "Desbloquear Setor"
 			HudTheme.style_button(claim_btn, HudTheme.BTN_PRIMARY_BG, HudTheme.BTN_PRIMARY_HOVER, Color(0.08, 0.09, 0.11), 13, HudTheme.BORDER_ACCENT)
 			var cid: int = chunk.chunk_id
 			claim_btn.pressed.connect(func() -> void:
@@ -1003,6 +1009,7 @@ func refresh_objectives() -> void:
 	if _objectives_list == null:
 		return
 	for c in _objectives_list.get_children():
+		_objectives_list.remove_child(c)
 		c.queue_free()
 
 	var frontier: Array[ChunkData] = _game.chunk_manager.get_unlockable_frontier_chunks()
@@ -1025,32 +1032,55 @@ func refresh_objectives() -> void:
 
 		var border_col: Color = HudTheme.BORDER_ACCENT if claimable else HudTheme.BORDER_SUBTLE
 		var card: PanelContainer = PanelContainer.new()
+		card.mouse_filter = Control.MOUSE_FILTER_STOP
+		card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		card.tooltip_text = "Clique para focar a câmera neste setor"
 		card.add_theme_stylebox_override("panel", HudTheme.make_panel_style(HudTheme.BG_CARD, border_col, 8, 1, 10, 8))
+		var chunk_id: int = chunk.chunk_id
+		card.gui_input.connect(func(event: InputEvent) -> void:
+			if event is InputEventMouseButton:
+				var mb: InputEventMouseButton = event as InputEventMouseButton
+				if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+					_game.action_focus_chunk(chunk_id)
+					card.accept_event()
+		)
 		var v: VBoxContainer = VBoxContainer.new()
+		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		v.add_theme_constant_override("separation", 4)
 		card.add_child(v)
 
 		var head: HBoxContainer = HBoxContainer.new()
+		head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var t_lbl: Label = HudTheme.make_label("%s (Tier %d)" % [chunk.display_name, chunk.tier], 13, HudTheme.TEXT_PRIMARY)
 		t_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		t_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		head.add_child(t_lbl)
 		var badge: String = "%d / %d" % [mini(cur_val, target_val), target_val]
-		head.add_child(HudTheme.make_label(badge, 11, HudTheme.TEXT_GREEN if claimable else HudTheme.TEXT_GOLD))
+		var badge_lbl: Label = HudTheme.make_label(badge, 11, HudTheme.TEXT_GREEN if claimable else HudTheme.TEXT_GOLD)
+		badge_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		head.add_child(badge_lbl)
 		v.add_child(head)
 
-		v.add_child(HudTheme.make_label("Nível: %s" % chunk.get_value_tier_label(), 11, HudTheme.TEXT_AMBER))
+		var tier_lbl: Label = HudTheme.make_label("Nível: %s" % chunk.get_value_tier_label(), 11, HudTheme.TEXT_AMBER)
+		tier_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.add_child(tier_lbl)
 		if obj != null:
-			v.add_child(HudTheme.make_label("%s — %s" % [obj.title, obj.description], 11, HudTheme.TEXT_MUTED, true))
+			var desc_lbl: Label = HudTheme.make_label("%s — %s" % [obj.title, obj.description], 11, HudTheme.TEXT_MUTED, true)
+			desc_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			v.add_child(desc_lbl)
 			if obj.reward_bonus_money > 0:
-				v.add_child(HudTheme.make_label("Bônus: +%s" % EconomyManager.format_currency(obj.reward_bonus_money), 11, HudTheme.TEXT_GOLD))
+				var bonus_lbl: Label = HudTheme.make_label("Bônus: +%s" % EconomyManager.format_currency(obj.reward_bonus_money), 11, HudTheme.TEXT_GOLD)
+				bonus_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				v.add_child(bonus_lbl)
 
 		if claimable:
 			var claim_btn: Button = Button.new()
-			var days_cost: int = obj.unlock_days_cost if obj != null else 2
-			claim_btn.text = "Desbloquear Setor (-%d dia(s))" % days_cost
+			claim_btn.text = "Desbloquear Setor"
 			HudTheme.style_button(claim_btn, HudTheme.BTN_PRIMARY_BG, HudTheme.BTN_PRIMARY_HOVER, Color(0.08, 0.09, 0.11), 12, HudTheme.BORDER_ACCENT)
-			var cid: int = chunk.chunk_id
-			claim_btn.pressed.connect(func() -> void: _game.action_unlock_chunk(cid))
+			claim_btn.pressed.connect(func() -> void:
+				_game.action_unlock_chunk(chunk_id)
+				_objectives_panel.visible = false
+			)
 			v.add_child(claim_btn)
 
 		_objectives_list.add_child(card)

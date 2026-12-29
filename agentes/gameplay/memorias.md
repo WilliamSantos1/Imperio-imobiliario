@@ -46,6 +46,10 @@ Decisões do projeto inteiro vão em `MEMORIA.md`.
   dias e sem reembolso; o `purchase_price` acumulado permanece. `GameConfig.get_house_prefabs()`
   lista os prefabs por custo crescente (`base_price`).
 
+- `GameManager.action_focus_chunk(chunk_id)` centraliza o foco de câmera em um setor
+  (`_get_chunk_center_px` com origem + tamanho da chunk × `tile_size`), reaproveitado pelo
+  desbloqueio e pelos cards do menu de objetivos.
+
 ## Armadilhas conhecidas
 - Não reintroduzir ajuste de preço na chunk 0 (`starting_affordable_ceiling` foi removido):
   a acessibilidade vem dos valores base fixos com o multiplicador de Baixa Renda.

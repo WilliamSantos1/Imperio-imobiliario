@@ -16,7 +16,7 @@ enum MetricType {
 @export var description: String = ""
 @export var metric: MetricType = MetricType.PROPERTIES_OWNED
 @export var target_value: int = 1
-@export var unlock_days_cost: int = 2
+@export var unlock_days_cost: int = 0
 @export var reward_bonus_money: int = 0
 
 
@@ -26,7 +26,7 @@ static func create_default(
 	p_desc: String,
 	p_metric: MetricType,
 	p_target: int,
-	p_days_cost: int = 2,
+	p_days_cost: int = 0,
 	p_bonus: int = 0,
 	p_tier: int = 1
 ) -> UnlockObjectiveConfig:
