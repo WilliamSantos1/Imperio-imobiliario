@@ -6,3 +6,4 @@ Uma linha por entrega ou marco relevante, em ordem cronológica. Não reescreva 
 | --- | --- | --- | --- |
 | 2026-12-29 | inicial | Papel declarado na estrutura inicial | — |
 | 2026-12-29 | feat(ui): exibe fatores de valorização e venda no painel do lote | Composição do valor no painel do lote e ações de venda no lote/inventário (entrega conjunta com gameplay) | `planos/em-execucao/base-ui.md` |
+| 2026-12-29 | feat(ui): enxuga painel do lote | Remove preço/aluguel base e oculta linha de prédios especiais quando não há adjacentes; cabeçalho mostra o prefab de casa | `planos/em-execucao/base-ui.md` |

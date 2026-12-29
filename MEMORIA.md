@@ -61,10 +61,23 @@ Histórico detalhado fica em `agentes/<papel>/historico.md`; planos ficam em `pl
 - **Tempo:** começa Dia 1, Mês 1, Ano 1; 30 dias por mês; comprar custa 2 dias (padrão), procurar
   inquilino 3 dias, desbloquear setor 2 dias; "Passar Mês" manual (`advance_month_manual`).
 - **Tipos de propriedade (defaults em código, `ensure_defaults()`):**
-  - `house` — Casa: preço base R$ 15.000; aluguel base R$ 2.600; 80% chance de alugar por mês
-    quando vazia; 14% chance de o inquilino sair; compra 2 dias; marketing 3 dias.
+  - Casas são 4 prefabs (modelos), cada um ligado a uma variante visual do tile
+    (`PropertyTypeConfig.house_variant` 0..3, mesma ordem de `TilesetBuilder`); todos têm
+    80% de chance de alugar por mês quando vagos, 14% de saída do inquilino, compra 2 dias e
+    marketing 3 dias:
+    - `house_terrea` — Casa Térrea (variante 0, telhado terracota): preço base R$ 12.000;
+      aluguel base R$ 2.100.
+    - `house_sobrado` — Sobrado (variante 1, telhado azul-ardósia): preço base R$ 20.000;
+      aluguel base R$ 3.500.
+    - `house_moderna` — Casa Moderna (variante 2, laje com ar-condicionado): preço base
+      R$ 26.000; aluguel base R$ 4.500.
+    - `house_tijolo` — Casa de Tijolo (variante 3, telhado de tijolo): preço base R$ 16.000;
+      aluguel base R$ 2.800.
   - `empty_lot` — Terreno Vazio: preço base R$ 8.000; aluguel base R$ 1.200; 70% / 16%;
     compra 1 dia; marketing 2 dias.
+  - `GameConfig.resolve_property_type_id(cell_type, visual_variant)` escolhe o prefab de casa
+    pela variante visual da célula; carregar save antigo com `property_type_id = "house"`
+    resolve o prefab pela mesma variante do mapa e recalcula os valores.
 - **Compra:** só propriedades `AVAILABLE`; vira `OWNED` / `VACANT`; entra no inventário.
 - **Venda:** qualquer propriedade `OWNED` do jogador (desocupada ou alugada) pode ser vendida
   imediatamente pelo valor de mercado atual (`prop.price`), sem custo em dias nem taxa. Se houver
@@ -83,9 +96,10 @@ Histórico detalhado fica em `agentes/<papel>/historico.md`; planos ficam em `pl
 - **Persistência:** `user://savegame.json` com versão 2. `PropertyData` guarda `base_price`,
   `base_rent`, `adjacent_special_buildings` e `special_bonus_pct`, além do `price`/`monthly_rent`
   finais. Ao carregar, os valores são recalculados a partir dos fatores do mapa (migra saves v1).
-- **UI do lote:** o painel de informações do lote exibe `Preço base (tipo)`, `Renda do setor`
-  (rótulo + multiplicador), `Prédios especiais (N)` com `+N%`, `Preço final`, `Aluguel base` e
-  `Aluguel mensal`.
+- **UI do lote:** o painel de informações do lote exibe o tipo/prefab e a renda do setor no
+  cabeçalho, e em "FATORES DE VALORIZAÇÃO" mostra `Renda do setor` (rótulo + multiplicador),
+  `Prédios especiais (N)` com `+N%` **somente quando há prédios especiais adjacentes**,
+  `Preço final` e `Aluguel mensal`. Preço base e aluguel base não aparecem no painel.
 - **Observação:** `property_types` e `unlock_objectives` não estão preenchidos nos `.tres`; valem
   os defaults montados em `game_config.gd`.
 
@@ -100,6 +114,8 @@ Histórico detalhado fica em `agentes/<papel>/historico.md`; planos ficam em `pl
 | 2026-12-29 | Preço e aluguel base fixos por tipo; valor final só muda por renda da chunk (×0,85/×1,00/×1,35) e prédios especiais adjacentes (+20% cada); `starting_affordable_ceiling` removido | Evitar variação aleatória de valor; fatores externos explícitos e visíveis ao jogador |
 | 2026-12-29 | Venda de lote comprado pelo valor de mercado atual, imediata, sem custo em dias nem taxa; inquilino sai e o lote volta ao mercado | Atender pedido inicial de venda sem criar regras ainda não acordadas (lucro, taxa, prazo) |
 | 2026-12-29 | Save v2; saves v1 continuam carregando com preço/aluguel recalculados pelos fatores | Manter compatibilidade e aplicar a regra de avaliação vigente |
+| 2026-12-29 | Casas divididas em 4 prefabs (`house_terrea`, `house_sobrado`, `house_moderna`, `house_tijolo`), cada um com variante visual, nome, preço e aluguel próprios; id antigo `house` é resolvido pela variante da célula ao carregar | Dar modelos de casa com preços distintos sem criar novos assets visuais |
+| 2026-12-29 | Painel do lote deixa de exibir preço base e aluguel base; linha de prédios especiais só aparece se houver prédio especial adjacente | Manter o painel conciso e mostrar apenas fatores externos ativos |
 
 ## A definir (não assumir como decidido)
 

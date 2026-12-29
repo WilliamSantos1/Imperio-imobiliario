@@ -7,3 +7,5 @@ Uma linha por entrega ou marco relevante, em ordem cronológica. Não reescreva 
 | 2026-12-29 | inicial | Papel declarado na estrutura inicial | — |
 | 2026-12-29 | feat(gameplay): usa preço fixo por tipo, fatores externos e venda de lotes | Preço/aluguel base fixos por tipo; fatores externos (renda da chunk e prédios especiais); venda pelo valor de mercado; save v2 com migração v1 | `planos/em-execucao/base-regras-e-conteudo.md` |
 | 2026-12-29 | feat(ui): exibe fatores de valorização e venda no painel do lote | Painel do lote mostra base, renda, prédios especiais e valores finais; botões de venda no lote e no inventário | `planos/em-execucao/base-ui.md` |
+| 2026-12-29 | feat(gameplay): cria prefabs de casa com preços próprios | 4 modelos de casa (variantes visuais 0..3) com tipos, nomes, preços e aluguéis distintos; carga de save resolve o prefab pela variante da célula | `planos/em-execucao/base-regras-e-conteudo.md` |
+| 2026-12-29 | feat(ui): enxuga painel do lote | Remove preço/aluguel base; linha de prédios especiais só aparece quando há prédios adjacentes | `planos/em-execucao/base-ui.md` |

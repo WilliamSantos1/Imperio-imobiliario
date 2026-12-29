@@ -72,6 +72,12 @@ Valores vigentes em `MEMORIA.md`.
   toast). Versões futuras são rejeitadas.
 - 2026-12-29 — Painel do lote exibe os fatores de valorização e o preço/aluguel finais; botões
   de venda no painel do lote e no inventário.
+- 2026-12-29 — Casas viram 4 prefabs ligados às variantes visuais 0..3 do tile
+  (`house_terrea` R$ 12.000/R$ 2.100; `house_sobrado` R$ 20.000/R$ 3.500; `house_moderna`
+  R$ 26.000/R$ 4.500; `house_tijolo` R$ 16.000/R$ 2.800). O id antigo `house` é resolvido
+  pela variante da célula na carga do save.
+- 2026-12-29 — Painel do lote: removidas as linhas "Preço base" e "Aluguel base"; a linha
+  "Prédios especiais (N)" só aparece quando há prédios especiais adjacentes.
 - Pendente neste plano: artefatos completos `base-regras.md` e `base-conteudo.md`, decisões
   abertas acima e carregar `property_types`/`unlock_objectives` a partir de `.tres`.
 

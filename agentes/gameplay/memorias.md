@@ -17,6 +17,9 @@ Decisões do projeto inteiro vão em `MEMORIA.md`.
 - 2026-12-29: venda imediata pelo valor de mercado atual, sem custo em dias nem taxa;
   propriedade alugada pode ser vendida e o inquilino sai.
 - 2026-12-29: `SAVE_VERSION = 2`; versões futuras são rejeitadas e v1 é migrado no carregamento.
+- 2026-12-29: casas são 4 prefabs mapeados por `PropertyTypeConfig.house_variant` (0..3) à
+  variante visual do tile (`TilesetBuilder`); `GameConfig.resolve_property_type_id` faz a
+  resolução e a carga do save também re-resolve pela célula, migrando o id antigo `house`.
 
 ## Armadilhas conhecidas
 - Não reintroduzir ajuste de preço na chunk 0 (`starting_affordable_ceiling` foi removido):
