@@ -6,27 +6,41 @@ arquivos de instruções paralelos: se precisar mudar uma regra, mude aqui e com
 
 ## O projeto
 
-Jogo em **Godot** de **compra e aluguel de propriedades**. Fora isso, o contexto ainda é
-construído em conjunto — registre fatos novos em `MEMORIA.md`, não aqui.
+Jogo em **Godot 4.8** (GDScript, GL Compatibility) de **compra e aluguel de propriedades**:
+simulador 2D top-down de gerenciamento imobiliário. A base jogável já existe na raiz do
+repositório — detalhes de regras, conteúdo e estrutura de código ficam em `MEMORIA.md`.
+
+Frentes em andamento (ver `planos/em-execucao/`):
+- **Lógica/regras e conteúdo:** papel `gameplay` (outro chat dedicado).
+- **Interface:** papel `ui` (outro chat dedicado).
+- **Organização, memória e Git:** papel `orquestrador` (este fluxo).
 
 ## Hierarquia
 
 ```
-Império Imobiliário/
+Império Imobiliário/        ← raiz do repositório = raiz do projeto Godot
 ├── AGENTS.md              ← este arquivo: regras + mapa do projeto
 ├── MEMORIA.md             ← fatos estáveis e decisões do projeto (longo prazo)
+├── README.md              ← visão geral do jogo e arquitetura do código
+├── project.godot          ← projeto Godot (importe esta pasta no Godot 4.8)
+├── scenes/                ← cenas (main.tscn)
+├── scripts/               ← GDScript (core, map, economy, progression, time, ui, ...)
+├── resources/             ← configurações .tres (GameConfig, MapConfig, ...)
 ├── agentes/               ← 1 pasta por agente/subagent com função declarada a longo prazo
 │   ├── _MODELO/           ← copie esta pasta ao criar um novo agente
 │   └── <papel>/
 │       ├── handoff.md     ← função, estado atual, próximo passo (SEMPRE atualizado)
 │       ├── historico.md   ← 1 linha por entrega / marco relevante
 │       └── memorias.md    ← aprendizados e decisões específicas do papel
-├── planos/
-│   ├── em-execucao/       ← planos ativos (1 arquivo por plano)
-│   ├── executados/        ← planos concluídos, movidos e preservados
-│   └── artefatos/         ← saídas concretas: specs, diagramas, relatórios, capturas
-└── (código Godot: project.godot, scenes/, scripts/, assets/, ...)
+└── planos/
+    ├── em-execucao/       ← planos ativos (1 arquivo por plano)
+    ├── executados/        ← planos concluídos, movidos e preservados
+    └── artefatos/         ← saídas concretas: specs, diagramas, relatórios, capturas
 ```
+
+Código e documentação vivem no mesmo repositório e no mesmo commit: quem altera regra de
+jogo atualiza memória/artefatos na mesma entrega. A pasta `.godot/` é cache gerado e ignorado
+pelo Git — nunca commite nada dela.
 
 ## Regras de operação (curto e direto)
 
