@@ -52,12 +52,28 @@ Valores vigentes em `MEMORIA.md`.
 7. Atualizar memória/handoff, mover este plano para `planos/executados/` e avisar a frente `ui`.
 
 ## Decisões abertas (perguntar; não assumir)
-- Venda de propriedades e/ou revenda com lucro?
+- Venda já implementada pelo valor de mercado atual; revenda com lucro, taxa ou prazo de
+  contrato de venda seguem em aberto.
 - Aluguel: prazo de contrato, reajuste, inadimplência ou manter só o modelo mensal probabilístico?
 - Melhorias/reformas e novos tipos de propriedade (comércio, prédio, etc.)?
 - Eventos e custos recorrentes (impostos, manutenção)?
 - Condição de vitória/derrota ou jogo infinito?
 - Tamanho do conteúdo inicial (quantos tipos, regiões e objetivos).
+
+## Notas e decisões
+- 2026-12-29 — Preço e aluguel base fixos por tipo (Casa: R$ 15.000 / R$ 2.600; Terreno Vazio:
+  R$ 8.000 / R$ 1.200). Valor final = base × renda da chunk (Baixa Renda ×0,85, Classe Média
+  ×1,00, Classe Alta ×1,35) × (1 + 20% por prédio especial adjacente), sem sorteio de faixa.
+  Removidos `starting_affordable_ceiling` e o ajuste antigo de preço da chunk 0.
+- 2026-12-29 — Venda de lote comprado (desocupado ou alugado) imediata, sem custo em dias nem
+  taxa, pelo valor de mercado atual (`prop.price`); inquilino sai e o lote volta ao mercado sem
+  histórico de posse.
+- 2026-12-29 — Save v2; save v1 carrega com preço/aluguel recalculados pelos fatores (aviso no
+  toast). Versões futuras são rejeitadas.
+- 2026-12-29 — Painel do lote exibe os fatores de valorização e o preço/aluguel finais; botões
+  de venda no painel do lote e no inventário.
+- Pendente neste plano: artefatos completos `base-regras.md` e `base-conteudo.md`, decisões
+  abertas acima e carregar `property_types`/`unlock_objectives` a partir de `.tres`.
 
 ## Artefatos
 - `planos/artefatos/base-regras.md` — a criar

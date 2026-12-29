@@ -8,8 +8,11 @@ Não altera regras de negócio nem cálculos de economia (isso é `gameplay`).
 ## Estado atual
 - Situação: UI atual existe em `scripts/ui/ui_manager.gd` + `hud_theme.gd` (HUD, painéis de
   célula/propriedade e setor bloqueado, inventário, objetivos, resumo mensal, toasts).
+- Entregue em 2026-12-29 (junto com a frente `gameplay`): painel do lote exibe composição do
+  valor (preço base, renda do setor, prédios especiais, preço final, aluguel base/mensal) e
+  botões "Vender por ..." no painel do lote e no inventário.
 - Plano ativo: `planos/em-execucao/base-ui.md`
-- Último commit de referência: `feat(godot): incorpora projeto base do jogo ao repositório`
+- Último commit de referência: `feat(ui): exibe fatores de valorização e venda no painel do lote`
 
 ## Próximo passo
 1. Ler o plano ativo, `scripts/ui/` e `scripts/core/game_manager.gd`.
