@@ -26,7 +26,7 @@ func generate_properties_for_world(chunk_manager: ChunkManager, game_config: Gam
 		for cell in chunk.cells:
 			if cell == null or not cell.is_buyable_type():
 				continue
-			var prop_type_id: String = "house" if cell.type == CellData.CellType.HOUSE else "empty_lot"
+			var prop_type_id: String = game_config.resolve_property_type_id(cell.type, cell.visual_variant)
 			var pt_cfg: PropertyTypeConfig = game_config.get_property_type(prop_type_id)
 
 			var prop: PropertyData = PropertyData.new()
@@ -65,6 +65,10 @@ func refresh_property_values_from_map(chunk_manager: ChunkManager, game_config: 
 		if prop == null:
 			continue
 		var chunk: ChunkData = chunk_manager.get_chunk_by_id(prop.chunk_id)
+		var cell: CellData = chunk_manager.get_cell_at_world(prop.world_pos)
+		if cell != null and cell.is_buyable_type():
+			# Resolve o prefab pela variante visual da célula (migra ids antigos, ex.: "house").
+			prop.property_type_id = game_config.resolve_property_type_id(cell.type, cell.visual_variant)
 		var pt_cfg: PropertyTypeConfig = game_config.get_property_type(prop.property_type_id)
 		var adj_specials: int = _count_adjacent_special_buildings(chunk_manager, prop.world_pos)
 		_apply_value_factors(prop, pt_cfg, chunk, adj_specials, special_bonus_pct)

@@ -66,6 +66,14 @@ func get_status_label() -> String:
 
 func get_type_label() -> String:
 	match property_type_id:
+		"house_terrea":
+			return "Casa Térrea"
+		"house_sobrado":
+			return "Sobrado"
+		"house_moderna":
+			return "Casa Moderna"
+		"house_tijolo":
+			return "Casa de Tijolo"
 		"house":
 			return "Casa"
 		"empty_lot":

@@ -20,6 +20,8 @@ extends Resource
 @export_range(0, 15, 1) var marketing_days_cost: int = 3
 ## Cor de destaque usada na UI.
 @export var accent_color: Color = Color(0.84, 0.45, 0.30)
+## Variante visual de casa (prefab) associada a este tipo; -1 para tipos sem variante.
+@export var house_variant: int = -1
 
 
 static func create_default(
@@ -31,7 +33,8 @@ static func create_default(
 	p_vacate_chance: float,
 	p_purchase_days: int,
 	p_marketing_days: int,
-	p_color: Color
+	p_color: Color,
+	p_house_variant: int = -1
 ) -> PropertyTypeConfig:
 	var cfg: PropertyTypeConfig = PropertyTypeConfig.new()
 	cfg.type_id = p_type_id
@@ -43,4 +46,5 @@ static func create_default(
 	cfg.purchase_days_cost = p_purchase_days
 	cfg.marketing_days_cost = p_marketing_days
 	cfg.accent_color = p_color
+	cfg.house_variant = p_house_variant
 	return cfg

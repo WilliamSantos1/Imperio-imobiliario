@@ -40,12 +40,40 @@ func get_property_type(type_id: String) -> PropertyTypeConfig:
 	return property_types[0]
 
 
+## Resolve o tipo de propriedade de uma célula a partir do tipo e da variante visual.
+## Cada variante de casa (0..3) corresponde a um prefab com nome, preço e aluguel próprios.
+func resolve_property_type_id(cell_type: CellData.CellType, visual_variant: int) -> String:
+	ensure_defaults()
+	if cell_type == CellData.CellType.HOUSE:
+		for pt in property_types:
+			if pt.house_variant == visual_variant:
+				return pt.type_id
+		for pt in property_types:
+			if pt.house_variant >= 0:
+				return pt.type_id
+		return property_types[0].type_id
+	for pt in property_types:
+		if pt.type_id == "empty_lot":
+			return pt.type_id
+	return property_types[property_types.size() - 1].type_id
+
+
 ## Preenche tipos e objetivos padrão caso não tenham sido customizados no .tres.
 func ensure_defaults() -> void:
 	if property_types.is_empty():
 		property_types = [
+			# Prefabs de casa: variante visual -> nome, preço base e aluguel base.
 			PropertyTypeConfig.create_default(
-				"house", "Casa", 15000, 2600, 0.80, 0.14, 2, 3, Color(0.84, 0.45, 0.30)
+				"house_terrea", "Casa Térrea", 12000, 2100, 0.80, 0.14, 2, 3, Color(0.84, 0.45, 0.30), 0
+			),
+			PropertyTypeConfig.create_default(
+				"house_sobrado", "Sobrado", 20000, 3500, 0.80, 0.14, 2, 3, Color(0.35, 0.45, 0.56), 1
+			),
+			PropertyTypeConfig.create_default(
+				"house_moderna", "Casa Moderna", 26000, 4500, 0.80, 0.14, 2, 3, Color(0.84, 0.78, 0.66), 2
+			),
+			PropertyTypeConfig.create_default(
+				"house_tijolo", "Casa de Tijolo", 16000, 2800, 0.80, 0.14, 2, 3, Color(0.66, 0.30, 0.28), 3
 			),
 			PropertyTypeConfig.create_default(
 				"empty_lot", "Terreno Vazio", 8000, 1200, 0.70, 0.16, 1, 2, Color(0.82, 0.72, 0.48)
