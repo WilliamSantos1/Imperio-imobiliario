@@ -18,6 +18,8 @@ extends Resource
 @export_range(0, 15, 1) var purchase_days_cost: int = 2
 ## Custo em dias para procurar inquilino para este tipo.
 @export_range(0, 15, 1) var marketing_days_cost: int = 3
+## Tempo em dias para construir este tipo (prefabs de casa) sobre um terreno vazio.
+@export_range(0, 30, 1) var construction_days_cost: int = 0
 ## Cor de destaque usada na UI.
 @export var accent_color: Color = Color(0.84, 0.45, 0.30)
 ## Variante visual de casa (prefab) associada a este tipo; -1 para tipos sem variante.
@@ -34,7 +36,8 @@ static func create_default(
 	p_purchase_days: int,
 	p_marketing_days: int,
 	p_color: Color,
-	p_house_variant: int = -1
+	p_house_variant: int = -1,
+	p_construction_days: int = 0
 ) -> PropertyTypeConfig:
 	var cfg: PropertyTypeConfig = PropertyTypeConfig.new()
 	cfg.type_id = p_type_id
@@ -47,4 +50,5 @@ static func create_default(
 	cfg.marketing_days_cost = p_marketing_days
 	cfg.accent_color = p_color
 	cfg.house_variant = p_house_variant
+	cfg.construction_days_cost = p_construction_days
 	return cfg

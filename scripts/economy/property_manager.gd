@@ -90,10 +90,29 @@ func _apply_value_factors(
 	prop.base_rent = pt_cfg.base_rent
 	prop.adjacent_special_buildings = maxi(0, adj_specials)
 	prop.special_bonus_pct = float(prop.adjacent_special_buildings) * special_bonus_pct
-	var chunk_mult: float = chunk.get_value_multiplier() if chunk != null else 1.0
-	var total_mult: float = chunk_mult * (1.0 + prop.special_bonus_pct)
+	var total_mult: float = _get_lot_value_multiplier(prop, chunk)
 	prop.price = int(round(float(pt_cfg.base_price) * total_mult))
 	prop.monthly_rent = int(round(float(pt_cfg.base_rent) * total_mult))
+
+
+## Multiplicador do lote: renda da chunk x bônus dos prédios especiais adjacentes já calculado no imóvel.
+func _get_lot_value_multiplier(prop: PropertyData, chunk: ChunkData) -> float:
+	var chunk_mult: float = chunk.get_value_multiplier() if chunk != null else 1.0
+	return chunk_mult * (1.0 + prop.special_bonus_pct)
+
+
+## Custo de construção de um prefab neste lote: valor de mercado do prefab com os fatores do lote.
+func get_build_cost(prop: PropertyData, target_cfg: PropertyTypeConfig, chunk: ChunkData) -> int:
+	if prop == null or target_cfg == null:
+		return 0
+	return int(round(float(target_cfg.base_price) * _get_lot_value_multiplier(prop, chunk)))
+
+
+## Aluguel mensal que o prefab terá neste lote depois de construído.
+func get_build_rent(prop: PropertyData, target_cfg: PropertyTypeConfig, chunk: ChunkData) -> int:
+	if prop == null or target_cfg == null:
+		return 0
+	return int(round(float(target_cfg.base_rent) * _get_lot_value_multiplier(prop, chunk)))
 
 
 func get_property_by_id(property_id: String) -> PropertyData:
@@ -191,6 +210,77 @@ func sell_property(prop: PropertyData, economy: EconomyManager, game_config: Gam
 	economy.add_money(sale_price, "Venda: %s" % prop.display_name, false)
 	property_updated.emit(prop)
 	property_sold.emit(prop)
+	properties_changed.emit()
+	return true
+
+
+## Constrói um prefab de casa sobre um terreno vazio do jogador.
+## Paga o valor equivalente ao mercado do prefab naquele lote e transforma célula + propriedade.
+## O custo da obra soma-se ao valor pago (base da venda com perda de 10%).
+func build_property(
+	prop: PropertyData,
+	target_cfg: PropertyTypeConfig,
+	chunk_manager: ChunkManager,
+	economy: EconomyManager,
+	game_config: GameConfig,
+	special_bonus_pct: float
+) -> bool:
+	if prop == null or target_cfg == null or chunk_manager == null or economy == null or game_config == null:
+		return false
+	if not prop.is_owned_by_player() or not prop.is_empty_lot() or target_cfg.house_variant < 0:
+		return false
+	var chunk: ChunkData = chunk_manager.get_chunk_by_id(prop.chunk_id)
+	var cell: CellData = chunk_manager.get_cell_at_world(prop.world_pos)
+	if cell == null or cell.type != CellData.CellType.EMPTY:
+		return false
+	var cost: int = get_build_cost(prop, target_cfg, chunk)
+	if not economy.spend(cost, "Construção: %s (%s)" % [target_cfg.display_name, prop.display_name]):
+		return false
+
+	var previous_paid: int = prop.get_paid_value()
+	cell.type = CellData.CellType.HOUSE
+	cell.visual_variant = target_cfg.house_variant
+	prop.property_type_id = target_cfg.type_id
+	var adj_specials: int = _count_adjacent_special_buildings(chunk_manager, prop.world_pos)
+	_apply_value_factors(prop, target_cfg, chunk, adj_specials, special_bonus_pct)
+	prop.purchase_price = previous_paid + cost
+	prop.occupancy_state = PropertyData.OccupancyState.VACANT
+	prop.rent_chance_when_vacant = target_cfg.rent_chance_when_vacant
+	prop.vacate_chance_when_rented = target_cfg.vacate_chance_when_rented
+
+	property_updated.emit(prop)
+	properties_changed.emit()
+	return true
+
+
+## Demole a construção de uma propriedade do jogador, convertendo-a em terreno vazio.
+## Sem custo nem reembolso: o valor pago acumulado continua sendo a base da venda (90%).
+## Se houver inquilino, ele sai.
+func demolish_property(
+	prop: PropertyData,
+	chunk_manager: ChunkManager,
+	game_config: GameConfig,
+	special_bonus_pct: float
+) -> bool:
+	if prop == null or chunk_manager == null or game_config == null:
+		return false
+	if not prop.is_owned_by_player() or prop.is_empty_lot():
+		return false
+	var chunk: ChunkData = chunk_manager.get_chunk_by_id(prop.chunk_id)
+	var cell: CellData = chunk_manager.get_cell_at_world(prop.world_pos)
+	if cell == null or cell.type != CellData.CellType.HOUSE:
+		return false
+	var empty_cfg: PropertyTypeConfig = game_config.get_property_type("empty_lot")
+	var adj_specials: int = _count_adjacent_special_buildings(chunk_manager, prop.world_pos)
+	cell.type = CellData.CellType.EMPTY
+	cell.visual_variant = 0
+	prop.property_type_id = empty_cfg.type_id
+	_apply_value_factors(prop, empty_cfg, chunk, adj_specials, special_bonus_pct)
+	prop.occupancy_state = PropertyData.OccupancyState.VACANT
+	prop.rent_chance_when_vacant = empty_cfg.rent_chance_when_vacant
+	prop.vacate_chance_when_rented = empty_cfg.vacate_chance_when_rented
+
+	property_updated.emit(prop)
 	properties_changed.emit()
 	return true
 

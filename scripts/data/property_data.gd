@@ -56,6 +56,10 @@ func is_for_sale() -> bool:
 	return ownership_state == OwnershipState.AVAILABLE
 
 
+func is_empty_lot() -> bool:
+	return property_type_id == "empty_lot"
+
+
 func is_rented() -> bool:
 	return is_owned_by_player() and occupancy_state == OccupancyState.RENTED
 

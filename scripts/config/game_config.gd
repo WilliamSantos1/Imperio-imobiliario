@@ -60,6 +60,20 @@ func get_property_type(type_id: String) -> PropertyTypeConfig:
 	return property_types[0]
 
 
+## Retorna os prefabs de casa (construções) disponíveis para erguer num terreno vazio,
+## ordenados pela variante visual.
+func get_house_prefabs() -> Array[PropertyTypeConfig]:
+	ensure_defaults()
+	var list: Array[PropertyTypeConfig] = []
+	for pt in property_types:
+		if pt.house_variant >= 0:
+			list.append(pt)
+	list.sort_custom(func(a: PropertyTypeConfig, b: PropertyTypeConfig) -> bool:
+		return a.house_variant < b.house_variant
+	)
+	return list
+
+
 ## Resolve o tipo de propriedade de uma célula a partir do tipo e da variante visual.
 ## Cada variante de casa (0..3) corresponde a um prefab com nome, preço e aluguel próprios.
 func resolve_property_type_id(cell_type: CellData.CellType, visual_variant: int) -> String:
@@ -82,21 +96,21 @@ func resolve_property_type_id(cell_type: CellData.CellType, visual_variant: int)
 func ensure_defaults() -> void:
 	if property_types.is_empty():
 		property_types = [
-			# Prefabs de casa: variante visual -> nome, preço base e aluguel base.
+			# Prefabs de casa: variante visual -> nome, preço base, aluguel base e dias de obra.
 			PropertyTypeConfig.create_default(
-				"house_terrea", "Casa Térrea", 12000, 2100, 0.80, 0.14, 2, 3, Color(0.84, 0.45, 0.30), 0
+				"house_terrea", "Casa Térrea", 12000, 2100, 0.80, 0.14, 2, 3, Color(0.84, 0.45, 0.30), 0, 4
 			),
 			PropertyTypeConfig.create_default(
-				"house_sobrado", "Sobrado", 20000, 3500, 0.80, 0.14, 2, 3, Color(0.35, 0.45, 0.56), 1
+				"house_sobrado", "Sobrado", 20000, 3500, 0.80, 0.14, 2, 3, Color(0.35, 0.45, 0.56), 1, 6
 			),
 			PropertyTypeConfig.create_default(
-				"house_moderna", "Casa Moderna", 26000, 4500, 0.80, 0.14, 2, 3, Color(0.84, 0.78, 0.66), 2
+				"house_moderna", "Casa Moderna", 26000, 4500, 0.80, 0.14, 2, 3, Color(0.84, 0.78, 0.66), 2, 8
 			),
 			PropertyTypeConfig.create_default(
-				"house_tijolo", "Casa de Tijolo", 16000, 2800, 0.80, 0.14, 2, 3, Color(0.66, 0.30, 0.28), 3
+				"house_tijolo", "Casa de Tijolo", 16000, 2800, 0.80, 0.14, 2, 3, Color(0.66, 0.30, 0.28), 3, 5
 			),
 			PropertyTypeConfig.create_default(
-				"empty_lot", "Terreno Vazio", 8000, 1200, 0.70, 0.16, 1, 2, Color(0.82, 0.72, 0.48)
+				"empty_lot", "Terreno Vazio", 8000, 1200, 0.70, 0.16, 1, 2, Color(0.82, 0.72, 0.48), -1, 0
 			),
 		]
 

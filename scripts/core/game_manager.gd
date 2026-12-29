@@ -136,6 +136,68 @@ func action_sell_property(prop: PropertyData) -> void:
 	ui_manager.refresh_objectives()
 
 
+func action_build_property(prop: PropertyData, target_type_id: String) -> void:
+	if prop == null or not prop.is_owned_by_player() or not prop.is_empty_lot():
+		return
+	var target_cfg: PropertyTypeConfig = game_config.get_property_type(target_type_id)
+	if target_cfg == null or target_cfg.house_variant < 0:
+		return
+	var chunk: ChunkData = chunk_manager.get_chunk_by_id(prop.chunk_id)
+	var cost: int = property_manager.get_build_cost(prop, target_cfg, chunk)
+	if not economy_manager.can_afford(cost):
+		ui_manager.show_toast(
+			"Saldo insuficiente para construir %s (%s)." % [target_cfg.display_name, EconomyManager.format_currency(cost)],
+			HudTheme.TEXT_RED
+		)
+		return
+
+	var days_cost: int = maxi(0, target_cfg.construction_days_cost)
+	var built: bool = property_manager.build_property(
+		prop, target_cfg, chunk_manager, economy_manager, game_config, map_config.special_building_bonus_pct
+	)
+	if not built:
+		return
+
+	var cell: CellData = chunk_manager.get_cell_at_world(prop.world_pos)
+	if cell != null:
+		map_manager.refresh_cell(cell)
+	inventory_manager.sync_properties(property_manager.get_owned_properties())
+	ui_manager.show_toast(
+		"Construção concluída: %s em %s! (-%d dia(s) · %s)" % [
+			target_cfg.display_name, prop.display_name, days_cost, EconomyManager.format_currency(cost)
+		],
+		HudTheme.TEXT_GREEN
+	)
+	# Consome os dias da obra (pode disparar fechamento mensal automático)
+	if days_cost > 0:
+		time_manager.consume_days(days_cost)
+	_refresh_selected_panel()
+	ui_manager.refresh_all()
+	ui_manager.refresh_objectives()
+
+
+func action_demolish_property(prop: PropertyData) -> void:
+	if prop == null or not prop.is_owned_by_player() or prop.is_empty_lot():
+		return
+	var demolished: bool = property_manager.demolish_property(
+		prop, chunk_manager, game_config, map_config.special_building_bonus_pct
+	)
+	if not demolished:
+		return
+
+	var cell: CellData = chunk_manager.get_cell_at_world(prop.world_pos)
+	if cell != null:
+		map_manager.refresh_cell(cell)
+	inventory_manager.sync_properties(property_manager.get_owned_properties())
+	ui_manager.show_toast(
+		"Construção de %s demolida: o lote agora é um Terreno Vazio." % prop.display_name,
+		HudTheme.TEXT_AMBER
+	)
+	_refresh_selected_panel()
+	ui_manager.refresh_all()
+	ui_manager.refresh_objectives()
+
+
 func action_find_tenant(prop: PropertyData) -> void:
 	if prop == null or not prop.is_owned_by_player():
 		return

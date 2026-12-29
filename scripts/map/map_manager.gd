@@ -86,6 +86,16 @@ func _paint_chunk(chunk: ChunkData) -> void:
 		tile_map_layer.set_cell(cell.world_pos, TilesetBuilder.SOURCE_ID, atlas)
 
 
+## Repinta uma única célula (ex.: terreno vazio que virou casa ou casa demolida).
+func refresh_cell(cell: CellData) -> void:
+	if tile_map_layer == null or cell == null or _chunk_manager == null:
+		return
+	if _chunk_manager.is_world_cell_unlocked(cell.world_pos):
+		var atlas: Vector2i = TilesetBuilder.get_atlas_coords(cell.type, cell.road_mask, cell.visual_variant)
+		tile_map_layer.set_cell(cell.world_pos, TilesetBuilder.SOURCE_ID, atlas)
+	request_overlay_redraw()
+
+
 func request_overlay_redraw() -> void:
 	var backdrop: Node2D = get_node_or_null("Backdrop") as Node2D
 	if backdrop != null:
