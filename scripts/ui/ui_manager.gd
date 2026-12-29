@@ -562,15 +562,13 @@ func show_cell_panel(cell: CellData, prop: PropertyData, chunk: ChunkData) -> vo
 		var pt_cfg: PropertyTypeConfig = _game.get_property_type_config(prop.property_type_id)
 		var income_label: String = chunk.get_value_tier_label() if chunk != null else "Sem setor"
 		var chunk_mult: float = chunk.get_value_multiplier() if chunk != null else 1.0
-		var base_price: int = prop.base_price if prop.base_price > 0 else pt_cfg.base_price
-		var base_rent: int = prop.base_rent if prop.base_rent > 0 else pt_cfg.base_rent
 		var special_count: int = prop.adjacent_special_buildings
 		if special_count <= 0 and prop.special_bonus_pct > 0.001:
 			var per_building: float = _game.map_config.special_building_bonus_pct
 			if per_building > 0.001:
 				special_count = int(round(prop.special_bonus_pct / per_building))
 		_cell_content.add_child(HudTheme.make_label(prop.display_name, 16, HudTheme.TEXT_PRIMARY))
-		_cell_content.add_child(HudTheme.make_label("%s · %s" % [prop.get_type_label(), income_label], 12, HudTheme.TEXT_MUTED, true))
+		_cell_content.add_child(HudTheme.make_label("%s · %s" % [pt_cfg.display_name, income_label], 12, HudTheme.TEXT_MUTED, true))
 		_cell_content.add_child(_make_hsep())
 
 		var status_col: Color = HudTheme.TEXT_GOLD
@@ -579,13 +577,8 @@ func show_cell_panel(cell: CellData, prop: PropertyData, chunk: ChunkData) -> vo
 
 		_cell_content.add_child(_make_kv_row("Estado", prop.get_status_label(), status_col))
 
-		# Fatores externos que compõem preço e aluguel (valor base fixo por tipo).
+		# Fatores externos exibidos: renda da chunk e, se houver, prédios especiais adjacentes.
 		_cell_content.add_child(HudTheme.make_label("FATORES DE VALORIZAÇÃO", 10, HudTheme.TEXT_GOLD))
-		_cell_content.add_child(_make_kv_row(
-			"Preço base (%s)" % prop.get_type_label(),
-			EconomyManager.format_currency(base_price),
-			HudTheme.TEXT_PRIMARY
-		))
 		_cell_content.add_child(_make_kv_row(
 			"Renda do setor",
 			"%s · %s" % [income_label, _format_multiplier(chunk_mult)],
@@ -597,10 +590,7 @@ func show_cell_panel(cell: CellData, prop: PropertyData, chunk: ChunkData) -> vo
 				"+%d%%" % int(round(prop.special_bonus_pct * 100.0)),
 				HudTheme.TEXT_GOLD
 			))
-		else:
-			_cell_content.add_child(_make_kv_row("Prédios especiais", "Nenhum", HudTheme.TEXT_MUTED))
 		_cell_content.add_child(_make_kv_row("Preço final", EconomyManager.format_currency(prop.price), HudTheme.TEXT_PRIMARY))
-		_cell_content.add_child(_make_kv_row("Aluguel base", EconomyManager.format_currency(base_rent), HudTheme.TEXT_MUTED))
 		_cell_content.add_child(_make_kv_row("Aluguel mensal", EconomyManager.format_currency(prop.monthly_rent), HudTheme.TEXT_GREEN))
 
 		if prop.is_for_sale():
