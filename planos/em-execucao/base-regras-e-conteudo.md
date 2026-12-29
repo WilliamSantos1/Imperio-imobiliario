@@ -83,6 +83,12 @@ Valores vigentes em `MEMORIA.md`.
   variante do prefab e o imóvel vira o tipo escolhido. O custo soma ao `purchase_price`.
 - 2026-12-29 — Demolição: casa possuída vira `empty_lot` (célula `EMPTY`) sem custo, dias ou
   reembolso; inquilino sai; `purchase_price` acumulado é mantido.
+- 2026-12-29 — Correção: custo de construção = 80% do valor base do prefab
+  (`construction_cost_pct = 0,80`), sem multiplicadores do lote (Térrea R$ 9.600, Tijolo
+  R$ 12.800, Sobrado R$ 16.000, Moderna R$ 20.800).
+- 2026-12-29 — Correção de UI: painel do lote sem o aviso de venda de 90%; botão de engrenagem
+  no painel abre modal com `Vender lote`, `Demolir lote` e, em terreno vazio, a lista de modelos
+  construíveis com imagem de prévia e informações.
 - Pendente/em aberto: confirmar tempos de obra (4/5/6/8), definir custo/prazo de demolição e se
   a obra deve ter estado em andamento (hoje resolvida na ação).
 - 2026-12-29 — Save v2; save v1 carrega com preço/aluguel recalculados pelos fatores (aviso no

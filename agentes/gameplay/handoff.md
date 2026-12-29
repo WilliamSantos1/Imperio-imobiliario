@@ -17,13 +17,14 @@ Não define layout visual nem fluxo de telas (isso é `ui`).
 - Entregue em 2026-12-29: venda por 90% do valor efetivamente pago (`purchase_price`), taxa
   mensal de 1% do valor de mercado por imóvel adquirido e venda automática das propriedades mais
   baratas quando o saldo não cobre as taxas; save v3 (`purchase_price`) com migração de v1/v2.
-- Entregue em 2026-12-29: construção de prefabs de casa em terreno vazio possuído (paga o valor
-  de mercado do prefab no lote e consome `construction_days_cost` dias; célula e imóvel mudam
-  para o prefab, custo soma ao `purchase_price`) e demolição de casa possuída (vira terreno
-  vazio sem custo/dias/reembolso, mantém `purchase_price`).
+- Entregue em 2026-12-29: construção de prefabs de casa em terreno vazio possuído (paga 80% do
+  valor base do prefab via `construction_cost_pct = 0,80`, sem fatores do lote, e consome
+  `construction_days_cost` dias; célula e imóvel mudam para o prefab, custo soma ao
+  `purchase_price`) e demolição de casa possuída (vira terreno vazio sem custo/dias/reembolso,
+  mantém `purchase_price`).
 - Plano ativo: `planos/em-execucao/base-regras-e-conteudo.md`
-- Últimos commits de referência: `feat(gameplay): permite construir prefabs em terreno vazio e demolir casas`
-  e `feat(ui): adiciona construção no lote e botão de demolição`
+- Últimos commits de referência: `fix(gameplay): define custo de construção como 80% do valor base do prefab`
+  e `feat(ui): move ações do lote para modal de gerenciamento`
 
 ## Próximo passo
 1. Consolidar `planos/artefatos/base-regras.md` com as regras vigentes e as decisões já fechadas

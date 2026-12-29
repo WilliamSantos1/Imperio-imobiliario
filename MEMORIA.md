@@ -87,19 +87,23 @@ Histórico detalhado fica em `agentes/<papel>/historico.md`; planos ficam em `pl
   lote volta a `AVAILABLE` / `AVAILABLE_FOR_SALE` com `purchase_price = 0`,
   `purchased_on_month_index = -1`, `months_owned = 0` e `total_earned = 0`; sai do inventário.
   `PropertyManager.get_sale_price(prop, game_config)` e `sell_property` (emite `property_sold`);
-  a UI expõe "Vender por ..." no painel do lote e no inventário.
-- **Construção (terreno vazio possuído):** no painel de um `empty_lot` do jogador, a seção
-  `CONSTRUIR NO LOTE` lista os 4 prefabs de casa com custo, prazo em dias e aluguel previsto. O
-  custo é o **valor de mercado do prefab naquele lote** (mesma fórmula: `round(base_price ×
-  renda da chunk × (1 + bônus dos prédios especiais))`, via `PropertyManager.get_build_cost`).
-  Ao construir (`GameManager.action_build_property`), paga-se o custo na hora, consome-se
+  a UI expõe a venda no modal de gerenciamento do lote (botão de engrenagem) e no inventário.
+- **Construção (terreno vazio possuído):** no modal de gerenciamento de um `empty_lot` do
+  jogador, a seção `CONSTRUIR NO LOTE` lista os 4 prefabs de casa (imagem de prévia do modelo
+  recortada do atlas + nome, custo, prazo em dias, aluguel previsto e botão `Construir`/`Sem
+  saldo`). O custo é **80% do valor base do prefab** (`round(base_price ×
+  construction_cost_pct)`, `GameConfig.construction_cost_pct = 0,80`, sem multiplicadores do
+  lote), via `PropertyManager.get_build_cost(target_cfg, game_config)`: Térrea R$ 9.600,
+  Tijolo R$ 12.800, Sobrado R$ 16.000, Moderna R$ 20.800. Ao construir
+  (`GameManager.action_build_property`), paga-se o custo na hora, consome-se
   `construction_days_cost` dias (`time_manager.consume_days`, que pode disparar o fechamento
   mensal já com a casa nova) e a célula vira `HOUSE` com a variante visual do prefab e o imóvel
-  vira o tipo escolhido (`price`/`aluguel` recalculados, ocupação `VACANT`, chances do tipo).
-  O custo da obra **soma ao `purchase_price`** (valor pago acumulado: terreno + obras), que
-  segue sendo a base da venda de 90%. Saldo insuficiente ou tipo inválido não altera nada.
-- **Demolição:** uma casa possuída (`property_type_id != "empty_lot"`) pode ser demolida pelo
-  botão `Demolir construção` no painel do lote, sem custo em dinheiro nem em dias e sem
+  vira o tipo escolhido (`price`/`aluguel` de mercado recalculados, ocupação `VACANT`, chances
+  do tipo). O custo da obra **soma ao `purchase_price`** (valor pago acumulado: terreno +
+  obras), que segue sendo a base da venda de 90%. Saldo insuficiente ou tipo inválido não
+  altera nada.
+- **Demolição:** uma casa possuída (`property_type_id != "empty_lot"`) pode ser demolida pela
+  opção `Demolir lote` do modal de gerenciamento, sem custo em dinheiro nem em dias e sem
   reembolso. A célula vira `EMPTY` e o imóvel vira `empty_lot` com preço/aluguel do terreno
   vazio no lote; se houver inquilino, ele sai (`VACANT`). O `purchase_price` acumulado é mantido
   (o investimento continua sendo a base da venda de 90%). Terreno vazio não pode ser demolido.
@@ -129,13 +133,16 @@ Histórico detalhado fica em `agentes/<papel>/historico.md`; planos ficam em `pl
   cabeçalho, e em "FATORES DE VALORIZAÇÃO" mostra `Renda do setor` (rótulo + multiplicador),
   `Prédios especiais (N)` com `+N%` **somente quando há prédios especiais adjacentes**,
   `Preço final` e `Aluguel mensal`. Preço base e aluguel base não aparecem no painel. Para lote
-  próprio, mostra `Valor pago`, `Taxa mensal (-1%)`, `Total ganho`, `Meses em posse`, a regra de
-  venda (90% do pago) e o botão `Vender por ...` com o valor de venda. Terreno vazio próprio
-  mostra `CONSTRUIR NO LOTE` com uma linha por prefab (nome, custo, dias, aluguel previsto) e
-  botão `Construir` (ou `Sem saldo` desabilitado); casa própria mostra o botão
-  `Demolir construção` no rodapé. O inventário mostra taxa por imóvel e o botão de venda com o
-  valor de 90% do pago; o resumo mensal mostra `Taxas pagas`, `Imóveis taxados`, `Saldo em
-  caixa` e lista eventuais vendas forçadas.
+  próprio, mostra `Valor pago`, `Taxa mensal (-1%)`, `Total ganho`, `Meses em posse`, sem o
+  aviso de venda com perda e sem botões inline de vender/demolir/construir. No cabeçalho do
+  painel há um botão de engrenagem (`⚙`, somente em lote próprio) que abre o modal
+  `OPÇÕES DO LOTE`: lote construído mostra `Vender lote (valor)` e `Demolir lote`; terreno vazio
+  mostra `Vender lote (valor)` e a lista `CONSTRUIR NO LOTE` com imagem de prévia de cada prefab
+  e suas informações (custo, dias de obra, aluguel previsto, botão `Construir`/`Sem saldo`). O
+  modal atualiza o conteúdo após construir/demolir e fecha ao vender ou clicar fora/✕/Esc. O
+  inventário mostra taxa por imóvel e o botão de venda com o valor de 90% do pago; o resumo
+  mensal mostra `Taxas pagas`, `Imóveis taxados`, `Saldo em caixa` e lista eventuais vendas
+  forçadas.
 - **Observação:** `property_types` e `unlock_objectives` não estão preenchidos nos `.tres`; valem
   os defaults montados em `game_config.gd`.
 
@@ -156,6 +163,8 @@ Histórico detalhado fica em `agentes/<papel>/historico.md`; planos ficam em `pl
 | 2026-12-29 | Save v3 guarda `purchase_price`; save v2 sem o campo usa o valor de mercado como base da venda | Manter compatibilidade com saves existentes |
 | 2026-12-29 | Terreno vazio possuído pode ser construído com qualquer prefab de casa pagando o valor de mercado do prefab no lote e consumindo os dias de obra (`construction_days_cost`: Térrea 4, Tijolo 5, Sobrado 6, Moderna 8); o custo soma ao `purchase_price` | Pedido do dono do jogo: construir edifícios (prefabs) em terreno vazio próprio com custo equivalente e tempo variável por tipo |
 | 2026-12-29 | Casa possuída pode ser demolida sem custo/dias/reembolso, virando `empty_lot` (célula `EMPTY`); inquilino sai e o `purchase_price` acumulado é mantido | Pedido do dono do jogo: demolir construção de imóvel adquirido e voltar a terreno vazio |
+| 2026-12-29 | Custo de construção = 80% do valor base do prefab (`construction_cost_pct = 0,80`, sem multiplicadores do lote) | Correção do dono do jogo: custo da obra deve ser 80% do valor base da casa |
+| 2026-12-29 | Ações de gerenciar o lote (vender, demolir, construir) ficam num modal aberto pelo botão de engrenagem no painel do lote; o aviso de venda de 90% sai do painel | Correção do dono do jogo: painel de informações mais limpo, sem aviso de venda, com modal de opções e lista de modelos com imagem |
 
 ## A definir (não assumir como decidido)
 
