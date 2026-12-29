@@ -52,11 +52,13 @@ Valores vigentes em `MEMORIA.md`.
 7. Atualizar memória/handoff, mover este plano para `planos/executados/` e avisar a frente `ui`.
 
 ## Decisões abertas (perguntar; não assumir)
-- Venda já implementada pelo valor de mercado atual; revenda com lucro, taxa ou prazo de
-  contrato de venda seguem em aberto.
+- Venda já implementada por 90% do valor pago; prazo de contrato de venda ou outros mecanismos
+  de revenda seguem em aberto.
+- Taxa mensal implementada em 1% do valor de mercado por imóvel adquirido; confirmar percentual
+  definitivo e se imóveis vagos devem ter taxa reduzida.
 - Aluguel: prazo de contrato, reajuste, inadimplência ou manter só o modelo mensal probabilístico?
 - Melhorias/reformas e novos tipos de propriedade (comércio, prédio, etc.)?
-- Eventos e custos recorrentes (impostos, manutenção)?
+- Eventos e outros custos recorrentes (manutenção)?
 - Condição de vitória/derrota ou jogo infinito?
 - Tamanho do conteúdo inicial (quantos tipos, regiões e objetivos).
 
@@ -66,8 +68,15 @@ Valores vigentes em `MEMORIA.md`.
   ×1,00, Classe Alta ×1,35) × (1 + 20% por prédio especial adjacente), sem sorteio de faixa.
   Removidos `starting_affordable_ceiling` e o ajuste antigo de preço da chunk 0.
 - 2026-12-29 — Venda de lote comprado (desocupado ou alugado) imediata, sem custo em dias nem
-  taxa, pelo valor de mercado atual (`prop.price`); inquilino sai e o lote volta ao mercado sem
-  histórico de posse.
+  taxa de corretagem, por **90% do valor efetivamente pago** (`purchase_price`), configurável em
+  `property_sale_loss_pct`; inquilino sai e o lote volta ao mercado sem histórico de posse.
+- 2026-12-29 — Taxa mensal por propriedade adquirida: 1% do valor de mercado atual
+  (`monthly_property_tax_rate`), cobrada no fechamento do mês depois do aluguel. Se o saldo não
+  cobrir a soma das taxas, vende automaticamente do imóvel mais barato em diante (mesmo valor de
+  venda de 90% do pago) até cobrir as taxas restantes; resumo mensal mostra taxas e vendas
+  forçadas.
+- 2026-12-29 — Save v3 guarda `purchase_price`; saves v2/v1 carregam com fallback do valor de
+  mercado para imóveis próprios sem `purchase_price`.
 - 2026-12-29 — Save v2; save v1 carrega com preço/aluguel recalculados pelos fatores (aviso no
   toast). Versões futuras são rejeitadas.
 - 2026-12-29 — Painel do lote exibe os fatores de valorização e o preço/aluguel finais; botões

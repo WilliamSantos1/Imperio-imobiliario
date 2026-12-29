@@ -10,13 +10,21 @@ Decisões do projeto inteiro vão em `MEMORIA.md`.
 - `refresh_property_values_from_map` reaplica a fórmula após carregar save (também migra v1).
 - Venda passa por `PropertyManager.sell_property` e `GameManager.action_sell_property`, que
   sincronizam inventário, UI e objetivos.
+- `purchase_price` guarda o valor pago na compra; `get_paid_value()` cai para `price` em saves
+  antigos; `GameConfig.get_sale_price` aplica a perda de 10% (`property_sale_loss_pct`).
+- `GameConfig.get_monthly_property_tax` calcula a taxa mensal (1% do `price`); a cobrança e as
+  vendas forçadas ficam em `PropertyManager.process_monthly_cycle(economy, game_config)`.
 
 ## Decisões
 - 2026-12-29: preço e aluguel base fixos por tipo (Casa 15000/2600; Terreno Vazio 8000/1200);
   únicos fatores externos por enquanto: renda da chunk e prédios especiais adjacentes.
-- 2026-12-29: venda imediata pelo valor de mercado atual, sem custo em dias nem taxa;
-  propriedade alugada pode ser vendida e o inquilino sai.
-- 2026-12-29: `SAVE_VERSION = 2`; versões futuras são rejeitadas e v1 é migrado no carregamento.
+- 2026-12-29: venda imediata por 90% do valor efetivamente pago (`purchase_price`), sem custo em
+  dias; propriedade alugada pode ser vendida e o inquilino sai.
+- 2026-12-29: taxa mensal de 1% do valor de mercado por imóvel adquirido, paga no fim do mês
+  depois do aluguel; sem saldo, venda automática da propriedade mais barata (valor de venda) até
+  cobrir as taxas restantes.
+- 2026-12-29: `SAVE_VERSION = 3`; versões futuras são rejeitadas e saves v1/v2 são migrados no
+  carregamento (v2 sem `purchase_price` assume o valor de mercado para imóveis próprios).
 - 2026-12-29: casas são 4 prefabs mapeados por `PropertyTypeConfig.house_variant` (0..3) à
   variante visual do tile (`TilesetBuilder`); `GameConfig.resolve_property_type_id` faz a
   resolução e a carga do save também re-resolve pela célula, migrando o id antigo `house`.

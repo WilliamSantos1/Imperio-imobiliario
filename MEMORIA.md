@@ -80,11 +80,20 @@ Histórico detalhado fica em `agentes/<papel>/historico.md`; planos ficam em `pl
     resolve o prefab pela mesma variante do mapa e recalcula os valores.
 - **Compra:** só propriedades `AVAILABLE`; vira `OWNED` / `VACANT`; entra no inventário.
 - **Venda:** qualquer propriedade `OWNED` do jogador (desocupada ou alugada) pode ser vendida
-  imediatamente pelo valor de mercado atual (`prop.price`), sem custo em dias nem taxa. Se houver
-  inquilino, ele sai; o lote volta a `AVAILABLE` / `AVAILABLE_FOR_SALE` com
+  imediatamente por **90% do valor efetivamente pago na compra** (`round(purchase_price × 0,90)`,
+  perda configurável em `GameConfig.property_sale_loss_pct = 0,10`), sem custo em dias nem taxa
+  de corretagem. O lote guarda `purchase_price` ao ser comprado. Se houver inquilino, ele sai; o
+  lote volta a `AVAILABLE` / `AVAILABLE_FOR_SALE` com `purchase_price = 0`,
   `purchased_on_month_index = -1`, `months_owned = 0` e `total_earned = 0`; sai do inventário.
-  `PropertyManager.sell_property` emite `property_sold`; a UI expõe "Vender por ..." no painel do
-  lote e no inventário.
+  `PropertyManager.get_sale_price(prop, game_config)` e `sell_property` (emite `property_sold`);
+  a UI expõe "Vender por ..." no painel do lote e no inventário.
+- **Taxa mensal por propriedade:** toda propriedade adquirida paga mensalmente uma taxa de
+  **1% do valor de mercado atual** (`round(price × monthly_property_tax_rate)`, configurável em
+  `GameConfig.monthly_property_tax_rate = 0,01`; vale também para imóveis vagos). No fim do mês o
+  aluguel é creditado primeiro e depois as taxas são debitadas (`process_monthly_cycle`).
+  **Se o saldo não cobrir as taxas, o jogo vende automaticamente propriedades** (da menor para a
+  maior base de venda, pelo mesmo valor de 90% do pago) até que o saldo cubra a taxa das
+  restantes; o resumo mensal lista as taxas pagas e as vendas forçadas.
 - **Aluguel:** ação ativa "procurar inquilino" (chance de 85% via `active_marketing_rent_chance`
   no código; custa dias mesmo em falha); virada mensal paga aluguel de quem já estava alugado,
   depois rola saída do inquilino; propriedades vagas rolam chance de alugar para o mês seguinte.
@@ -93,13 +102,19 @@ Histórico detalhado fica em `agentes/<papel>/historico.md`; planos ficam em `pl
   2 alugados, R$ 5k de aluguel; 3: 4 imóveis, R$ 12k de aluguel, R$ 35k em caixa; 4: 6 imóveis,
   4 alugados, R$ 22k de aluguel). Cumprir objetivo libera chunk vizinho da fronteira + bônus em
   dinheiro; missões são sorteadas por tier com seed do mundo.
-- **Persistência:** `user://savegame.json` com versão 2. `PropertyData` guarda `base_price`,
-  `base_rent`, `adjacent_special_buildings` e `special_bonus_pct`, além do `price`/`monthly_rent`
-  finais. Ao carregar, os valores são recalculados a partir dos fatores do mapa (migra saves v1).
+- **Persistência:** `user://savegame.json` com versão 3. `PropertyData` guarda `purchase_price`,
+  `base_price`, `base_rent`, `adjacent_special_buildings` e `special_bonus_pct`, além do
+  `price`/`monthly_rent` finais. Ao carregar, os valores são recalculados a partir dos fatores do
+  mapa (migra saves v1/v2; em save v2 sem `purchase_price`, imóvel próprio assume o valor de
+  mercado atual como base da venda).
 - **UI do lote:** o painel de informações do lote exibe o tipo/prefab e a renda do setor no
   cabeçalho, e em "FATORES DE VALORIZAÇÃO" mostra `Renda do setor` (rótulo + multiplicador),
   `Prédios especiais (N)` com `+N%` **somente quando há prédios especiais adjacentes**,
-  `Preço final` e `Aluguel mensal`. Preço base e aluguel base não aparecem no painel.
+  `Preço final` e `Aluguel mensal`. Preço base e aluguel base não aparecem no painel. Para lote
+  próprio, mostra `Valor pago`, `Taxa mensal (-1%)`, `Total ganho`, `Meses em posse`, a regra de
+  venda (90% do pago) e o botão `Vender por ...` com o valor de venda; o inventário mostra taxa
+  por imóvel e o botão de venda com o valor de 90% do pago; o resumo mensal mostra `Taxas pagas`,
+  `Imóveis taxados`, `Saldo em caixa` e lista eventuais vendas forçadas.
 - **Observação:** `property_types` e `unlock_objectives` não estão preenchidos nos `.tres`; valem
   os defaults montados em `game_config.gd`.
 
@@ -112,15 +127,19 @@ Histórico detalhado fica em `agentes/<papel>/historico.md`; planos ficam em `pl
 | 2026-12-29 | Frentes separadas por chat: `gameplay` (regras/conteúdo), `ui` (interface) e `orquestrador` (organização) | Cada agente tem pasta e handoff próprios; a coordenação passa por `planos/em-execucao/` |
 | 2026-12-29 | Planos ativos: `base-regras-e-conteudo.md` (gameplay) e `base-ui.md` (ui) | Desenvolver a base do projeto: regras, conteúdo e UI correspondente |
 | 2026-12-29 | Preço e aluguel base fixos por tipo; valor final só muda por renda da chunk (×0,85/×1,00/×1,35) e prédios especiais adjacentes (+20% cada); `starting_affordable_ceiling` removido | Evitar variação aleatória de valor; fatores externos explícitos e visíveis ao jogador |
-| 2026-12-29 | Venda de lote comprado pelo valor de mercado atual, imediata, sem custo em dias nem taxa; inquilino sai e o lote volta ao mercado | Atender pedido inicial de venda sem criar regras ainda não acordadas (lucro, taxa, prazo) |
+| 2026-12-29 | Venda de lote comprado = 90% do valor efetivamente pago (`purchase_price`), imediata, sem custo em dias; inquilino sai e o lote volta ao mercado | Pedido do dono do jogo: venda deve ter perda de 10% sobre o que foi pago |
 | 2026-12-29 | Save v2; saves v1 continuam carregando com preço/aluguel recalculados pelos fatores | Manter compatibilidade e aplicar a regra de avaliação vigente |
 | 2026-12-29 | Casas divididas em 4 prefabs (`house_terrea`, `house_sobrado`, `house_moderna`, `house_tijolo`), cada um com variante visual, nome, preço e aluguel próprios; id antigo `house` é resolvido pela variante da célula ao carregar | Dar modelos de casa com preços distintos sem criar novos assets visuais |
 | 2026-12-29 | Painel do lote deixa de exibir preço base e aluguel base; linha de prédios especiais só aparece se houver prédio especial adjacente | Manter o painel conciso e mostrar apenas fatores externos ativos |
+| 2026-12-29 | Taxa mensal por propriedade adquirida = 1% do valor de mercado atual (`monthly_property_tax_rate`), cobrada no fechamento do mês; sem saldo, venda automática das propriedades mais baratas até cobrir as taxas restantes | Pedido do dono do jogo: taxas mensais por imóvel adquirido e venda de imóveis para pagá-las quando faltar dinheiro; percentual 1% escolhido como padrão configurável |
+| 2026-12-29 | Save v3 guarda `purchase_price`; save v2 sem o campo usa o valor de mercado como base da venda | Manter compatibilidade com saves existentes |
 
 ## A definir (não assumir como decidido)
 
 - Regras além do protótipo: contratos/duração de aluguel, inadimplência, melhorias/reformas,
-  eventos, dificuldade, condições de vitória/derrota e revenda com lucro ou taxa de corretagem.
+  eventos, dificuldade e condições de vitória/derrota.
+- Valor/forma final da taxa mensal por propriedade (hoje 1% do valor de mercado, configurável)
+  e se imóveis vagos devem pagar o mesmo valor ou uma taxa reduzida (hoje pagam igual).
 - Dinâmica futura dos fatores: reajuste/variação do nível de renda da chunk ou dos prédios
   especiais ao longo da partida (hoje definidos na geração e estáveis).
 - Ampliação de conteúdo: novos tipos de propriedade, construções especiais, regiões, objetivos e
