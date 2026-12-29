@@ -628,6 +628,17 @@ func show_cell_panel(cell: CellData, prop: PropertyData, chunk: ChunkData) -> vo
 				11, HudTheme.TEXT_MUTED, true
 			))
 
+			if prop.is_empty_lot():
+				_cell_content.add_child(_make_hsep())
+				_cell_content.add_child(HudTheme.make_label("CONSTRUIR NO LOTE", 10, HudTheme.TEXT_GOLD))
+				for build_cfg in _game.game_config.get_house_prefabs():
+					_cell_content.add_child(_make_build_row(prop, chunk, build_cfg))
+			else:
+				_cell_content.add_child(HudTheme.make_label(
+					"Demolir a construção transforma o lote em Terreno Vazio, sem reembolso.",
+					11, HudTheme.TEXT_MUTED, true
+				))
+
 			if prop.occupancy_state == PropertyData.OccupancyState.VACANT:
 				var rent_btn: Button = Button.new()
 				rent_btn.text = "Buscar Inquilino (-%d dias)" % pt_cfg.marketing_days_cost
@@ -649,6 +660,19 @@ func show_cell_panel(cell: CellData, prop: PropertyData, chunk: ChunkData) -> vo
 			)
 			sell_btn.pressed.connect(func() -> void: _game.action_sell_property(prop))
 			_cell_footer.add_child(sell_btn)
+
+			if not prop.is_empty_lot():
+				var demolish_btn: Button = Button.new()
+				demolish_btn.text = "Demolir construção"
+				HudTheme.style_button(
+					demolish_btn,
+					HudTheme.BTN_NEUTRAL_BG,
+					HudTheme.BTN_NEUTRAL_HOVER,
+					HudTheme.TEXT_AMBER,
+					13
+				)
+				demolish_btn.pressed.connect(func() -> void: _game.action_demolish_property(prop))
+				_cell_footer.add_child(demolish_btn)
 	else:
 		var title_text: String = CellData.type_display_name(cell.type)
 		var sub_text: String = region_label
@@ -1040,6 +1064,47 @@ func _format_percent(value: float) -> String:
 	if absf(value - round(value)) < 0.05:
 		return "%d%%" % int(round(value))
 	return ("%.1f%%" % value).replace(".", ",")
+
+
+func _make_build_row(prop: PropertyData, chunk: ChunkData, build_cfg: PropertyTypeConfig) -> HBoxContainer:
+	var build_cost: int = _game.property_manager.get_build_cost(prop, build_cfg, chunk)
+	var build_rent: int = _game.property_manager.get_build_rent(prop, build_cfg, chunk)
+	var build_days: int = maxi(0, build_cfg.construction_days_cost)
+	var can_build: bool = _game.economy_manager.can_afford(build_cost)
+
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	var info: VBoxContainer = VBoxContainer.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.add_theme_constant_override("separation", 0)
+	info.add_child(HudTheme.make_label(build_cfg.display_name, 12, HudTheme.TEXT_PRIMARY))
+	info.add_child(HudTheme.make_label("%s · %d dia(s) · aluguel %s/mês" % [
+		EconomyManager.format_currency(build_cost),
+		build_days,
+		EconomyManager.format_currency(build_rent),
+	], 10, HudTheme.TEXT_MUTED))
+	row.add_child(info)
+
+	var build_btn: Button = Button.new()
+	build_btn.text = "Construir" if can_build else "Sem saldo"
+	build_btn.disabled = not can_build
+	HudTheme.style_button(
+		build_btn,
+		HudTheme.BTN_GREEN_BG if can_build else HudTheme.BTN_NEUTRAL_BG,
+		HudTheme.BTN_GREEN_HOVER,
+		HudTheme.TEXT_PRIMARY,
+		11,
+		Color(0.32, 0.78, 0.45, 0.7) if can_build else HudTheme.BORDER_SUBTLE
+	)
+	var pid: String = prop.property_id
+	var tid: String = build_cfg.type_id
+	build_btn.pressed.connect(func() -> void:
+		var target: PropertyData = _game.property_manager.get_property_by_id(pid)
+		if target != null:
+			_game.action_build_property(target, tid)
+	)
+	row.add_child(build_btn)
+	return row
 
 
 func _make_kv_row(key: String, value: String, value_color: Color) -> HBoxContainer:
