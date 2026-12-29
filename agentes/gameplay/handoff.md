@@ -28,7 +28,9 @@ Não define layout visual nem fluxo de telas (isso é `ui`).
 - Entregue em 2026-12-29: desbloqueio de setor não consome mais dias (`unlock_days_cost` e
   `default_unlock_days_cost` default 0; `action_unlock_chunk`/`action_claim_objective` não
   chamam `consume_days`); `GameManager.action_focus_chunk` foca a câmera no setor.
-- Plano ativo: `planos/em-execucao/base-regras-e-conteudo.md`
+- Planos ativos:
+  - `planos/em-execucao/base-regras-e-conteudo.md`
+  - `planos/em-execucao/sistema-de-pets.md` (aguardando início)
 - Últimos commits de referência: `fix(gameplay): calcula custo de construção pelo valor de mercado`
   e `feat(gameplay): desbloqueia setor sem dias e foca câmera no setor`
 
@@ -37,6 +39,8 @@ Não define layout visual nem fluxo de telas (isso é `ui`).
    (preço/aluguel fixo, fatores externos, venda) e o que segue em aberto.
 2. Escrever `planos/artefatos/base-conteudo.md`, fechar as decisões abertas em lote com o dono do
    jogo e migrar `property_types`/`unlock_objectives` para `.tres`.
+3. Ao iniciar o sistema de pets, seguir `planos/em-execucao/sistema-de-pets.md` (estrutura,
+   atributos, visual por shader, Debug Mode; sem combate; placeholder `sprites/pets/teste.png`).
 
 ## Coordenação
 - Reporta a: orquestrador

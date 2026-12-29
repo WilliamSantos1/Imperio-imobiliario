@@ -11,6 +11,7 @@ Não implementa mecânicas de gameplay nem telas.
   (`project.godot`, `scenes/`, `scripts/`, `resources/`, `icon.svg`), com push em `origin/main`.
 - Plano em execução (coordenação): nenhum próprio. Acompanha as frentes:
   - `planos/em-execucao/base-regras-e-conteudo.md` — papel `gameplay`
+  - `planos/em-execucao/sistema-de-pets.md` — papel `gameplay` (aguardando início)
   - `planos/em-execucao/base-ui.md` — papel `ui`
 - Último plano concluído: `planos/executados/0001-organizacao-inicial-e-unificacao.md`
 
