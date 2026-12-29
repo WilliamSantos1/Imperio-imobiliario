@@ -560,9 +560,17 @@ func show_cell_panel(cell: CellData, prop: PropertyData, chunk: ChunkData) -> vo
 
 	if prop != null:
 		var pt_cfg: PropertyTypeConfig = _game.get_property_type_config(prop.property_type_id)
+		var income_label: String = chunk.get_value_tier_label() if chunk != null else "Sem setor"
+		var chunk_mult: float = chunk.get_value_multiplier() if chunk != null else 1.0
+		var base_price: int = prop.base_price if prop.base_price > 0 else pt_cfg.base_price
+		var base_rent: int = prop.base_rent if prop.base_rent > 0 else pt_cfg.base_rent
+		var special_count: int = prop.adjacent_special_buildings
+		if special_count <= 0 and prop.special_bonus_pct > 0.001:
+			var per_building: float = _game.map_config.special_building_bonus_pct
+			if per_building > 0.001:
+				special_count = int(round(prop.special_bonus_pct / per_building))
 		_cell_content.add_child(HudTheme.make_label(prop.display_name, 16, HudTheme.TEXT_PRIMARY))
-		var income_label: String = chunk.get_value_tier_label() if chunk != null else ""
-		_cell_content.add_child(HudTheme.make_label(income_label, 12, HudTheme.TEXT_MUTED, true))
+		_cell_content.add_child(HudTheme.make_label("%s · %s" % [prop.get_type_label(), income_label], 12, HudTheme.TEXT_MUTED, true))
 		_cell_content.add_child(_make_hsep())
 
 		var status_col: Color = HudTheme.TEXT_GOLD
@@ -570,10 +578,30 @@ func show_cell_panel(cell: CellData, prop: PropertyData, chunk: ChunkData) -> vo
 			status_col = HudTheme.TEXT_GREEN if prop.is_rented() else HudTheme.TEXT_AMBER
 
 		_cell_content.add_child(_make_kv_row("Estado", prop.get_status_label(), status_col))
-		_cell_content.add_child(_make_kv_row("Preço", EconomyManager.format_currency(prop.price), HudTheme.TEXT_PRIMARY))
+
+		# Fatores externos que compõem preço e aluguel (valor base fixo por tipo).
+		_cell_content.add_child(HudTheme.make_label("FATORES DE VALORIZAÇÃO", 10, HudTheme.TEXT_GOLD))
+		_cell_content.add_child(_make_kv_row(
+			"Preço base (%s)" % prop.get_type_label(),
+			EconomyManager.format_currency(base_price),
+			HudTheme.TEXT_PRIMARY
+		))
+		_cell_content.add_child(_make_kv_row(
+			"Renda do setor",
+			"%s · %s" % [income_label, _format_multiplier(chunk_mult)],
+			HudTheme.TEXT_AMBER
+		))
+		if special_count > 0:
+			_cell_content.add_child(_make_kv_row(
+				"Prédios especiais (%d)" % special_count,
+				"+%d%%" % int(round(prop.special_bonus_pct * 100.0)),
+				HudTheme.TEXT_GOLD
+			))
+		else:
+			_cell_content.add_child(_make_kv_row("Prédios especiais", "Nenhum", HudTheme.TEXT_MUTED))
+		_cell_content.add_child(_make_kv_row("Preço final", EconomyManager.format_currency(prop.price), HudTheme.TEXT_PRIMARY))
+		_cell_content.add_child(_make_kv_row("Aluguel base", EconomyManager.format_currency(base_rent), HudTheme.TEXT_MUTED))
 		_cell_content.add_child(_make_kv_row("Aluguel mensal", EconomyManager.format_currency(prop.monthly_rent), HudTheme.TEXT_GREEN))
-		if prop.special_bonus_pct > 0.001:
-			_cell_content.add_child(_make_kv_row("Valorização (serviços)", "+%d%%" % int(round(prop.special_bonus_pct * 100.0)), HudTheme.TEXT_GOLD))
 
 		if prop.is_for_sale():
 			var can_buy: bool = _game.property_manager.can_purchase(prop, _game.economy_manager)
@@ -593,6 +621,7 @@ func show_cell_panel(cell: CellData, prop: PropertyData, chunk: ChunkData) -> vo
 			buy_btn.pressed.connect(func() -> void: _game.action_buy_property(prop))
 			_cell_footer.add_child(buy_btn)
 		else:
+			_cell_content.add_child(_make_hsep())
 			_cell_content.add_child(_make_kv_row("Total ganho", EconomyManager.format_currency(prop.total_earned), HudTheme.TEXT_GOLD))
 			_cell_content.add_child(_make_kv_row("Meses em posse", str(prop.months_owned), HudTheme.TEXT_PRIMARY))
 
@@ -604,6 +633,19 @@ func show_cell_panel(cell: CellData, prop: PropertyData, chunk: ChunkData) -> vo
 				_cell_footer.add_child(rent_btn)
 			else:
 				_cell_content.add_child(HudTheme.make_label("Esta propriedade está gerando aluguel todo fim de mês.", 11, HudTheme.TEXT_GREEN, true))
+
+			var sell_btn: Button = Button.new()
+			sell_btn.text = "Vender por %s" % EconomyManager.format_currency(prop.price)
+			HudTheme.style_button(
+				sell_btn,
+				Color(0.42, 0.20, 0.20),
+				Color(0.56, 0.26, 0.26),
+				HudTheme.TEXT_PRIMARY,
+				13,
+				Color(0.80, 0.38, 0.38, 0.7)
+			)
+			sell_btn.pressed.connect(func() -> void: _game.action_sell_property(prop))
+			_cell_footer.add_child(sell_btn)
 	else:
 		var title_text: String = CellData.type_display_name(cell.type)
 		var sub_text: String = region_label
@@ -627,7 +669,7 @@ func show_cell_panel(cell: CellData, prop: PropertyData, chunk: ChunkData) -> vo
 
 	_cell_panel.visible = true
 	var max_h: float = maxf(220.0, get_viewport().get_visible_rect().size.y - 144.0)
-	_cell_panel.offset_bottom = minf(420.0, 78.0 + max_h)
+	_cell_panel.offset_bottom = minf(620.0, 78.0 + max_h)
 
 
 func show_locked_chunk_panel(chunk: ChunkData) -> void:
@@ -721,12 +763,36 @@ func refresh_inventory() -> void:
 				EconomyManager.format_currency(prop.total_earned),
 			], 11, HudTheme.TEXT_GOLD))
 
+			var action_row: HBoxContainer = HBoxContainer.new()
+			action_row.add_theme_constant_override("separation", 4)
+			v.add_child(action_row)
+
 			var focus_btn: Button = Button.new()
-			focus_btn.text = "Localizar no mapa"
+			focus_btn.text = "Localizar"
+			focus_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			HudTheme.style_button(focus_btn, HudTheme.BTN_NEUTRAL_BG, HudTheme.BTN_NEUTRAL_HOVER, HudTheme.TEXT_PRIMARY, 11)
 			var pid: String = prop.property_id
 			focus_btn.pressed.connect(func() -> void: _game.action_focus_property(pid))
-			v.add_child(focus_btn)
+			action_row.add_child(focus_btn)
+
+			var sell_btn: Button = Button.new()
+			sell_btn.text = "Vender %s" % EconomyManager.format_currency(prop.price)
+			sell_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			HudTheme.style_button(
+				sell_btn,
+				Color(0.36, 0.19, 0.20),
+				Color(0.49, 0.25, 0.26),
+				HudTheme.TEXT_PRIMARY,
+				11,
+				Color(0.72, 0.35, 0.35, 0.6)
+			)
+			var sell_pid: String = prop.property_id
+			sell_btn.pressed.connect(func() -> void:
+				var target: PropertyData = _game.property_manager.get_property_by_id(sell_pid)
+				if target != null:
+					_game.action_sell_property(target)
+			)
+			action_row.add_child(sell_btn)
 
 		_inventory_list.add_child(card)
 
@@ -934,6 +1000,10 @@ func _toggle_objectives_panel() -> void:
 	if _objectives_panel.visible:
 		_inventory_panel.visible = false
 		refresh_objectives()
+
+
+func _format_multiplier(mult: float) -> String:
+	return ("×%.2f" % mult).replace(".", ",")
 
 
 func _make_kv_row(key: String, value: String, value_color: Color) -> HBoxContainer:
