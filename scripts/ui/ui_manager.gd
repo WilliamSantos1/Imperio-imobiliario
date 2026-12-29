@@ -21,6 +21,8 @@ var _load_btn: Button
 var _cell_panel: PanelContainer
 var _cell_content: VBoxContainer
 var _cell_footer: VBoxContainer
+var _cell_manage_btn: Button
+var _cell_panel_prop_id: String = ""
 var _owned_dock: PanelContainer
 var _owned_dock_scroll: ScrollContainer
 var _owned_dock_list: VBoxContainer
@@ -43,6 +45,10 @@ var _toast_label: Label
 var _toast_timer: float = 0.0
 var _monthly_modal: PanelContainer
 var _monthly_body: VBoxContainer
+var _property_modal_root: Control
+var _property_modal: PanelContainer
+var _property_modal_body: VBoxContainer
+var _property_modal_prop_id: String = ""
 
 var _active_inv_category: String = "property"
 
@@ -52,6 +58,13 @@ func _ready() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if _property_modal_root != null and _property_modal_root.visible:
+		if event is InputEventKey:
+			var key_ev: InputEventKey = event as InputEventKey
+			if key_ev.pressed and not key_ev.echo and key_ev.keycode == KEY_ESCAPE:
+				close_property_modal()
+				get_viewport().set_input_as_handled()
+		return
 	if _cell_panel != null and _cell_panel.visible and event is InputEventMouseButton:
 		var mb: InputEventMouseButton = event as InputEventMouseButton
 		if mb.pressed and not _cell_panel.get_global_rect().has_point(mb.position):
@@ -74,6 +87,7 @@ func setup(game: GameManager) -> void:
 	_build_cell_panel()
 	_build_inventory_panel()
 	_build_objectives_panel()
+	_build_property_modal()
 	_build_monthly_modal()
 	_build_toast()
 	refresh_all()
@@ -281,6 +295,15 @@ func _build_cell_panel() -> void:
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title)
 
+	_cell_manage_btn = Button.new()
+	_cell_manage_btn.text = "⚙"
+	_cell_manage_btn.tooltip_text = "Gerenciar lote"
+	_cell_manage_btn.custom_minimum_size = Vector2(28, 0)
+	_cell_manage_btn.visible = false
+	HudTheme.style_button(_cell_manage_btn, Color(0, 0, 0, 0), HudTheme.BG_HOVER, HudTheme.TEXT_GOLD, 14, Color(0, 0, 0, 0))
+	_cell_manage_btn.pressed.connect(_on_manage_lot_pressed)
+	header.add_child(_cell_manage_btn)
+
 	var close_btn: Button = Button.new()
 	close_btn.text = "✕"
 	HudTheme.style_button(close_btn, Color(0, 0, 0, 0), HudTheme.BG_HOVER, HudTheme.TEXT_MUTED, 12, Color(0, 0, 0, 0))
@@ -453,6 +476,61 @@ func _build_objectives_panel() -> void:
 	scroll.add_child(_objectives_list)
 
 
+func _build_property_modal() -> void:
+	_property_modal_root = Control.new()
+	_property_modal_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_property_modal_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	_property_modal_root.visible = false
+	add_child(_property_modal_root)
+
+	var dim: ColorRect = ColorRect.new()
+	dim.color = Color(0.02, 0.03, 0.05, 0.55)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	dim.gui_input.connect(func(event: InputEvent) -> void:
+		if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
+			close_property_modal()
+	)
+	_property_modal_root.add_child(dim)
+
+	_property_modal = PanelContainer.new()
+	_property_modal.anchor_left = 0.5
+	_property_modal.anchor_right = 0.5
+	_property_modal.anchor_top = 0.5
+	_property_modal.anchor_bottom = 0.5
+	_property_modal.offset_left = -280
+	_property_modal.offset_right = 280
+	_property_modal.offset_top = -280
+	_property_modal.offset_bottom = 280
+	_property_modal.add_theme_stylebox_override("panel", HudTheme.make_panel_style(HudTheme.BG_DARK, HudTheme.BORDER_ACCENT, 12, 2, 18, 16))
+	_property_modal_root.add_child(_property_modal)
+
+	var vbox: VBoxContainer = VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 8)
+	_property_modal.add_child(vbox)
+
+	var header: HBoxContainer = HBoxContainer.new()
+	var title: Label = HudTheme.make_label("OPÇÕES DO LOTE", 13, HudTheme.TEXT_GOLD)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(title)
+	var close_btn: Button = Button.new()
+	close_btn.text = "✕"
+	HudTheme.style_button(close_btn, Color(0, 0, 0, 0), HudTheme.BG_HOVER, HudTheme.TEXT_MUTED, 12, Color(0, 0, 0, 0))
+	close_btn.pressed.connect(close_property_modal)
+	header.add_child(close_btn)
+	vbox.add_child(header)
+
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	vbox.add_child(scroll)
+
+	_property_modal_body = VBoxContainer.new()
+	_property_modal_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_property_modal_body.add_theme_constant_override("separation", 8)
+	scroll.add_child(_property_modal_body)
+
+
 func _build_monthly_modal() -> void:
 	_monthly_modal = PanelContainer.new()
 	_monthly_modal.anchor_left = 0.5
@@ -508,6 +586,7 @@ func refresh_all() -> void:
 	refresh_date()
 	refresh_inventory()
 	refresh_objectives()
+	_refresh_property_modal_if_open()
 	update_zoom_label(_game.camera_controller.get_zoom_level())
 
 
@@ -552,9 +631,15 @@ func update_zoom_label(zoom_value: float) -> void:
 
 func show_cell_panel(cell: CellData, prop: PropertyData, chunk: ChunkData) -> void:
 	for c in _cell_content.get_children():
+		_cell_content.remove_child(c)
 		c.queue_free()
 	for c in _cell_footer.get_children():
+		_cell_footer.remove_child(c)
 		c.queue_free()
+
+	_cell_panel_prop_id = prop.property_id if prop != null else ""
+	if _cell_manage_btn != null:
+		_cell_manage_btn.visible = prop != null and prop.is_owned_by_player()
 
 	var region_label: String = chunk.display_name if chunk != null else "Região"
 
@@ -611,9 +696,7 @@ func show_cell_panel(cell: CellData, prop: PropertyData, chunk: ChunkData) -> vo
 			buy_btn.pressed.connect(func() -> void: _game.action_buy_property(prop))
 			_cell_footer.add_child(buy_btn)
 		else:
-			var sale_price: int = _game.property_manager.get_sale_price(prop, _game.game_config)
 			var monthly_tax: int = _game.property_manager.get_monthly_tax(prop, _game.game_config)
-			var sale_loss_pct: int = int(round(_game.game_config.property_sale_loss_pct * 100.0))
 			_cell_content.add_child(_make_hsep())
 			_cell_content.add_child(_make_kv_row("Valor pago", EconomyManager.format_currency(prop.get_paid_value()), HudTheme.TEXT_MUTED))
 			_cell_content.add_child(_make_kv_row(
@@ -623,21 +706,6 @@ func show_cell_panel(cell: CellData, prop: PropertyData, chunk: ChunkData) -> vo
 			))
 			_cell_content.add_child(_make_kv_row("Total ganho", EconomyManager.format_currency(prop.total_earned), HudTheme.TEXT_GOLD))
 			_cell_content.add_child(_make_kv_row("Meses em posse", str(prop.months_owned), HudTheme.TEXT_PRIMARY))
-			_cell_content.add_child(HudTheme.make_label(
-				"Venda paga %d%% do valor pago. Taxa mensal cobrada no fim do mês; sem saldo, imóveis são vendidos automaticamente." % [100 - sale_loss_pct],
-				11, HudTheme.TEXT_MUTED, true
-			))
-
-			if prop.is_empty_lot():
-				_cell_content.add_child(_make_hsep())
-				_cell_content.add_child(HudTheme.make_label("CONSTRUIR NO LOTE", 10, HudTheme.TEXT_GOLD))
-				for build_cfg in _game.game_config.get_house_prefabs():
-					_cell_content.add_child(_make_build_row(prop, chunk, build_cfg))
-			else:
-				_cell_content.add_child(HudTheme.make_label(
-					"Demolir a construção transforma o lote em Terreno Vazio, sem reembolso.",
-					11, HudTheme.TEXT_MUTED, true
-				))
 
 			if prop.occupancy_state == PropertyData.OccupancyState.VACANT:
 				var rent_btn: Button = Button.new()
@@ -647,32 +715,6 @@ func show_cell_panel(cell: CellData, prop: PropertyData, chunk: ChunkData) -> vo
 				_cell_footer.add_child(rent_btn)
 			else:
 				_cell_content.add_child(HudTheme.make_label("Esta propriedade está gerando aluguel todo fim de mês.", 11, HudTheme.TEXT_GREEN, true))
-
-			var sell_btn: Button = Button.new()
-			sell_btn.text = "Vender por %s" % EconomyManager.format_currency(sale_price)
-			HudTheme.style_button(
-				sell_btn,
-				Color(0.42, 0.20, 0.20),
-				Color(0.56, 0.26, 0.26),
-				HudTheme.TEXT_PRIMARY,
-				13,
-				Color(0.80, 0.38, 0.38, 0.7)
-			)
-			sell_btn.pressed.connect(func() -> void: _game.action_sell_property(prop))
-			_cell_footer.add_child(sell_btn)
-
-			if not prop.is_empty_lot():
-				var demolish_btn: Button = Button.new()
-				demolish_btn.text = "Demolir construção"
-				HudTheme.style_button(
-					demolish_btn,
-					HudTheme.BTN_NEUTRAL_BG,
-					HudTheme.BTN_NEUTRAL_HOVER,
-					HudTheme.TEXT_AMBER,
-					13
-				)
-				demolish_btn.pressed.connect(func() -> void: _game.action_demolish_property(prop))
-				_cell_footer.add_child(demolish_btn)
 	else:
 		var title_text: String = CellData.type_display_name(cell.type)
 		var sub_text: String = region_label
@@ -697,13 +739,20 @@ func show_cell_panel(cell: CellData, prop: PropertyData, chunk: ChunkData) -> vo
 	_cell_panel.visible = true
 	var max_h: float = maxf(220.0, get_viewport().get_visible_rect().size.y - 144.0)
 	_cell_panel.offset_bottom = minf(620.0, 78.0 + max_h)
+	_refresh_property_modal_if_open()
 
 
 func show_locked_chunk_panel(chunk: ChunkData) -> void:
 	for c in _cell_content.get_children():
+		_cell_content.remove_child(c)
 		c.queue_free()
 	for c in _cell_footer.get_children():
+		_cell_footer.remove_child(c)
 		c.queue_free()
+	_cell_panel_prop_id = ""
+	if _cell_manage_btn != null:
+		_cell_manage_btn.visible = false
+	close_property_modal()
 
 	_cell_content.add_child(HudTheme.make_label(chunk.display_name, 16, HudTheme.TEXT_GOLD))
 	_cell_content.add_child(HudTheme.make_label("Tier %d · %s (Bloqueado)" % [chunk.tier, chunk.get_value_tier_label()], 12, HudTheme.TEXT_AMBER))
@@ -743,8 +792,125 @@ func show_locked_chunk_panel(chunk: ChunkData) -> void:
 
 
 func hide_cell_panel() -> void:
+	close_property_modal()
 	if _cell_panel != null:
 		_cell_panel.visible = false
+
+
+func _on_manage_lot_pressed() -> void:
+	var prop: PropertyData = _game.property_manager.get_property_by_id(_cell_panel_prop_id)
+	if prop != null and prop.is_owned_by_player():
+		open_property_modal(prop)
+
+
+func open_property_modal(prop: PropertyData) -> void:
+	if _property_modal_root == null or prop == null or not prop.is_owned_by_player():
+		return
+	_property_modal_prop_id = prop.property_id
+	_property_modal_root.visible = true
+	_refresh_property_modal()
+
+
+func close_property_modal() -> void:
+	_property_modal_prop_id = ""
+	if _property_modal_root != null:
+		_property_modal_root.visible = false
+
+
+func _refresh_property_modal_if_open() -> void:
+	if _property_modal_root == null or not _property_modal_root.visible:
+		return
+	_refresh_property_modal()
+
+
+func _refresh_property_modal() -> void:
+	if _property_modal_body == null:
+		return
+	var prop: PropertyData = _game.property_manager.get_property_by_id(_property_modal_prop_id)
+	if prop == null or not prop.is_owned_by_player():
+		close_property_modal()
+		return
+	for c in _property_modal_body.get_children():
+		_property_modal_body.remove_child(c)
+		c.queue_free()
+
+	var pt_cfg: PropertyTypeConfig = _game.get_property_type_config(prop.property_type_id)
+	var chunk: ChunkData = _game.chunk_manager.get_chunk_by_id(prop.chunk_id)
+	var region_label: String = chunk.display_name if chunk != null else prop.region_name
+	var pid: String = prop.property_id
+
+	_property_modal_body.add_child(HudTheme.make_label(prop.display_name, 16, HudTheme.TEXT_PRIMARY))
+	_property_modal_body.add_child(HudTheme.make_label("%s · %s" % [pt_cfg.display_name, region_label], 12, HudTheme.TEXT_MUTED, true))
+	_property_modal_body.add_child(_make_hsep())
+
+	# Vender lote: disponível para qualquer lote possuído.
+	var sale_price: int = _game.property_manager.get_sale_price(prop, _game.game_config)
+	_property_modal_body.add_child(HudTheme.make_label("VENDER LOTE", 10, HudTheme.TEXT_GOLD))
+	var sell_btn: Button = Button.new()
+	sell_btn.text = "Vender lote (%s)" % EconomyManager.format_currency(sale_price)
+	HudTheme.style_button(
+		sell_btn,
+		Color(0.42, 0.20, 0.20),
+		Color(0.56, 0.26, 0.26),
+		HudTheme.TEXT_PRIMARY,
+		13,
+		Color(0.80, 0.38, 0.38, 0.7)
+	)
+	sell_btn.pressed.connect(func() -> void: _on_modal_sell_pressed(pid))
+	_property_modal_body.add_child(sell_btn)
+
+	_property_modal_body.add_child(_make_hsep())
+	if prop.is_empty_lot():
+		# Terreno vazio: lista de modelos disponíveis para construção.
+		_property_modal_body.add_child(HudTheme.make_label("CONSTRUIR NO LOTE", 10, HudTheme.TEXT_GOLD))
+		var pct: int = int(round(clampf(_game.game_config.construction_cost_pct, 0.0, 1.0) * 100.0))
+		_property_modal_body.add_child(HudTheme.make_label(
+			"Escolha um modelo para construir. Custo = %d%% do valor base do modelo; a obra consome os dias indicados." % pct,
+			11, HudTheme.TEXT_MUTED, true
+		))
+		for build_cfg in _game.game_config.get_house_prefabs():
+			_property_modal_body.add_child(_make_build_card(prop, build_cfg))
+	else:
+		_property_modal_body.add_child(HudTheme.make_label("DEMOLIR LOTE", 10, HudTheme.TEXT_GOLD))
+		_property_modal_body.add_child(HudTheme.make_label(
+			"Remove a construção e deixa o lote como Terreno Vazio, sem reembolso.",
+			11, HudTheme.TEXT_MUTED, true
+		))
+		var demolish_btn: Button = Button.new()
+		demolish_btn.text = "Demolir lote"
+		HudTheme.style_button(
+			demolish_btn,
+			HudTheme.BTN_NEUTRAL_BG,
+			HudTheme.BTN_NEUTRAL_HOVER,
+			HudTheme.TEXT_AMBER,
+			13
+		)
+		demolish_btn.pressed.connect(func() -> void: _on_modal_demolish_pressed(pid))
+		_property_modal_body.add_child(demolish_btn)
+
+
+func _on_modal_sell_pressed(property_id: String) -> void:
+	var prop: PropertyData = _game.property_manager.get_property_by_id(property_id)
+	if prop == null:
+		return
+	close_property_modal()
+	_game.action_sell_property(prop)
+
+
+func _on_modal_demolish_pressed(property_id: String) -> void:
+	var prop: PropertyData = _game.property_manager.get_property_by_id(property_id)
+	if prop == null:
+		return
+	_game.action_demolish_property(prop)
+	_refresh_property_modal_if_open()
+
+
+func _on_modal_build_pressed(property_id: String, type_id: String) -> void:
+	var prop: PropertyData = _game.property_manager.get_property_by_id(property_id)
+	if prop == null:
+		return
+	_game.action_build_property(prop, type_id)
+	_refresh_property_modal_if_open()
 
 
 func refresh_inventory() -> void:
@@ -1066,28 +1232,38 @@ func _format_percent(value: float) -> String:
 	return ("%.1f%%" % value).replace(".", ",")
 
 
-func _make_build_row(prop: PropertyData, chunk: ChunkData, build_cfg: PropertyTypeConfig) -> HBoxContainer:
-	var build_cost: int = _game.property_manager.get_build_cost(prop, build_cfg, chunk)
+func _make_build_card(prop: PropertyData, build_cfg: PropertyTypeConfig) -> PanelContainer:
+	var chunk: ChunkData = _game.chunk_manager.get_chunk_by_id(prop.chunk_id)
+	var build_cost: int = _game.property_manager.get_build_cost(build_cfg, _game.game_config)
 	var build_rent: int = _game.property_manager.get_build_rent(prop, build_cfg, chunk)
 	var build_days: int = maxi(0, build_cfg.construction_days_cost)
 	var can_build: bool = _game.economy_manager.can_afford(build_cost)
 
+	var card: PanelContainer = PanelContainer.new()
+	card.add_theme_stylebox_override("panel", HudTheme.make_panel_style(HudTheme.BG_CARD, HudTheme.BORDER_SUBTLE, 8, 1, 10, 8))
 	var row: HBoxContainer = HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
+	row.add_theme_constant_override("separation", 10)
+	card.add_child(row)
+
+	var preview: TextureRect = _make_prefab_preview(build_cfg.house_variant, 56)
+	if preview != null:
+		row.add_child(preview)
+
 	var info: VBoxContainer = VBoxContainer.new()
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info.add_theme_constant_override("separation", 0)
-	info.add_child(HudTheme.make_label(build_cfg.display_name, 12, HudTheme.TEXT_PRIMARY))
-	info.add_child(HudTheme.make_label("%s · %d dia(s) · aluguel %s/mês" % [
+	info.add_theme_constant_override("separation", 2)
+	info.add_child(HudTheme.make_label(build_cfg.display_name, 13, HudTheme.TEXT_PRIMARY))
+	info.add_child(HudTheme.make_label("Custo: %s · Obra: %d dia(s)" % [
 		EconomyManager.format_currency(build_cost),
 		build_days,
-		EconomyManager.format_currency(build_rent),
-	], 10, HudTheme.TEXT_MUTED))
+	], 11, HudTheme.TEXT_GOLD))
+	info.add_child(HudTheme.make_label("Aluguel previsto: %s/mês" % EconomyManager.format_currency(build_rent), 11, HudTheme.TEXT_GREEN))
 	row.add_child(info)
 
 	var build_btn: Button = Button.new()
 	build_btn.text = "Construir" if can_build else "Sem saldo"
 	build_btn.disabled = not can_build
+	build_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	HudTheme.style_button(
 		build_btn,
 		HudTheme.BTN_GREEN_BG if can_build else HudTheme.BTN_NEUTRAL_BG,
@@ -1098,13 +1274,28 @@ func _make_build_row(prop: PropertyData, chunk: ChunkData, build_cfg: PropertyTy
 	)
 	var pid: String = prop.property_id
 	var tid: String = build_cfg.type_id
-	build_btn.pressed.connect(func() -> void:
-		var target: PropertyData = _game.property_manager.get_property_by_id(pid)
-		if target != null:
-			_game.action_build_property(target, tid)
-	)
+	build_btn.pressed.connect(func() -> void: _on_modal_build_pressed(pid, tid))
 	row.add_child(build_btn)
-	return row
+	return card
+
+
+func _make_prefab_preview(house_variant: int, size_px: int) -> TextureRect:
+	if _game.map_manager.tile_map_layer == null or _game.map_manager.tile_map_layer.tile_set == null:
+		return null
+	var src: TileSetAtlasSource = _game.map_manager.tile_map_layer.tile_set.get_source(TilesetBuilder.SOURCE_ID) as TileSetAtlasSource
+	if src == null or src.texture == null:
+		return null
+	var ts: int = _game.map_config.tile_size
+	var atlas_coords: Vector2i = TilesetBuilder.get_atlas_coords(CellData.CellType.HOUSE, 0, house_variant)
+	var at: AtlasTexture = AtlasTexture.new()
+	at.atlas = src.texture
+	at.region = Rect2(atlas_coords.x * ts, atlas_coords.y * ts, ts, ts)
+	var preview: TextureRect = TextureRect.new()
+	preview.custom_minimum_size = Vector2(size_px, size_px)
+	preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	preview.texture = at
+	return preview
 
 
 func _make_kv_row(key: String, value: String, value_color: Color) -> HBoxContainer:
