@@ -118,14 +118,18 @@ func action_buy_property(prop: PropertyData) -> void:
 func action_sell_property(prop: PropertyData) -> void:
 	if prop == null or not prop.is_owned_by_player():
 		return
-	var sale_price: int = prop.price
-	var sold: bool = property_manager.sell_property(prop, economy_manager)
+	var sale_price: int = property_manager.get_sale_price(prop, game_config)
+	var sold: bool = property_manager.sell_property(prop, economy_manager, game_config)
 	if not sold:
 		return
 
 	inventory_manager.sync_properties(property_manager.get_owned_properties())
 	ui_manager.show_toast(
-		"Vendeu %s por %s!" % [prop.display_name, EconomyManager.format_currency(sale_price)],
+		"Vendeu %s por %s (-%d%% sobre o valor pago)!" % [
+			prop.display_name,
+			EconomyManager.format_currency(sale_price),
+			int(round(game_config.property_sale_loss_pct * 100.0)),
+		],
 		HudTheme.TEXT_GREEN
 	)
 	_refresh_selected_panel()
@@ -380,10 +384,16 @@ func _on_date_changed(_day: int, _month: int, _year: int, _days_per_month: int) 
 
 func _on_month_completed(_completed_month_index: int, completed_label: String) -> void:
 	economy_manager.begin_monthly_cycle()
-	var summary: Dictionary = property_manager.process_monthly_cycle(economy_manager)
+	var summary: Dictionary = property_manager.process_monthly_cycle(economy_manager, game_config)
 	summary["month_label"] = completed_label
 	_pending_monthly_summary = summary
 
 	inventory_manager.sync_properties(property_manager.get_owned_properties())
 	ui_manager.refresh_all()
 	ui_manager.show_monthly_summary(_pending_monthly_summary)
+	var forced_raw: Array = summary.get("forced_sales", [])
+	if not forced_raw.is_empty():
+		ui_manager.show_toast(
+			"Saldo insuficiente para as taxas: %d imóvel(is) vendido(s) automaticamente." % forced_raw.size(),
+			HudTheme.TEXT_AMBER
+		)

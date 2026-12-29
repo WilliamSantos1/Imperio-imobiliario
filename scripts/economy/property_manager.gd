@@ -72,6 +72,9 @@ func refresh_property_values_from_map(chunk_manager: ChunkManager, game_config: 
 		var pt_cfg: PropertyTypeConfig = game_config.get_property_type(prop.property_type_id)
 		var adj_specials: int = _count_adjacent_special_buildings(chunk_manager, prop.world_pos)
 		_apply_value_factors(prop, pt_cfg, chunk, adj_specials, special_bonus_pct)
+		# Saves antigos (v2 ou anteriores) não guardavam o valor pago: usa o valor de mercado como base.
+		if prop.is_owned_by_player() and prop.purchase_price <= 0:
+			prop.purchase_price = prop.price
 	properties_changed.emit()
 
 
@@ -148,6 +151,7 @@ func purchase_property(prop: PropertyData, economy: EconomyManager, current_mont
 	prop.owner = "player"
 	prop.ownership_state = PropertyData.OwnershipState.OWNED
 	prop.occupancy_state = PropertyData.OccupancyState.VACANT
+	prop.purchase_price = prop.price
 	prop.purchased_on_month_index = current_month_index
 	prop.months_owned = 0
 
@@ -157,15 +161,30 @@ func purchase_property(prop: PropertyData, economy: EconomyManager, current_mont
 	return true
 
 
-## Vende uma propriedade do jogador pelo valor de mercado atual (prop.price).
+## Valor de venda da propriedade: valor efetivamente pago na compra menos a perda configurada (10%).
+func get_sale_price(prop: PropertyData, game_config: GameConfig) -> int:
+	if prop == null:
+		return 0
+	return game_config.get_sale_price(prop.get_paid_value())
+
+
+## Taxa mensal devida por uma propriedade adquirida (percentual do valor de mercado atual).
+func get_monthly_tax(prop: PropertyData, game_config: GameConfig) -> int:
+	if prop == null or not prop.is_owned_by_player():
+		return 0
+	return game_config.get_monthly_property_tax(prop.price)
+
+
+## Vende uma propriedade do jogador pelo valor pago menos a perda configurada (10% menor).
 ## Se estiver alugada, o inquilino sai; o lote volta ao mercado sem histórico de posse.
-func sell_property(prop: PropertyData, economy: EconomyManager) -> bool:
+func sell_property(prop: PropertyData, economy: EconomyManager, game_config: GameConfig) -> bool:
 	if prop == null or not prop.is_owned_by_player():
 		return false
-	var sale_price: int = prop.price
+	var sale_price: int = get_sale_price(prop, game_config)
 	prop.owner = ""
 	prop.ownership_state = PropertyData.OwnershipState.AVAILABLE
 	prop.occupancy_state = PropertyData.OccupancyState.AVAILABLE_FOR_SALE
+	prop.purchase_price = 0
 	prop.purchased_on_month_index = -1
 	prop.months_owned = 0
 	prop.total_earned = 0
@@ -192,12 +211,15 @@ func try_find_tenant(prop: PropertyData, game_config: GameConfig) -> bool:
 
 
 ## Processamento mensal de todas as propriedades do jogador.
-## Retorna um resumo detalhado dos aluguéis recebidos e mudanças de ocupação.
-func process_monthly_cycle(economy: EconomyManager) -> Dictionary:
+## Paga aluguéis, atualiza ocupação e cobra a taxa mensal por propriedade adquirida.
+## Se o saldo não cobrir as taxas, vende automaticamente propriedades (da mais barata em diante).
+## Retorna um resumo detalhado para a UI do fechamento mensal.
+func process_monthly_cycle(economy: EconomyManager, game_config: GameConfig) -> Dictionary:
 	var rent_received: int = 0
 	var paid_count: int = 0
 	var newly_rented: Array[String] = []
 	var newly_vacated: Array[String] = []
+	var forced_sales: Array = []
 
 	for prop in get_owned_properties():
 		prop.months_owned += 1
@@ -222,13 +244,54 @@ func process_monthly_cycle(economy: EconomyManager) -> Dictionary:
 	if rent_received > 0:
 		economy.add_money(rent_received, "Aluguéis do mês (%d)" % paid_count, true)
 
+	# 2. Taxa mensal por propriedade adquirida. Sem saldo, vende lotes até conseguir pagar.
+	var owned: Array[PropertyData] = get_owned_properties()
+	var taxes_due: int = _sum_monthly_taxes(owned, game_config)
+	while taxes_due > economy.balance and not owned.is_empty():
+		var cheapest: PropertyData = null
+		var cheapest_sale_price: int = 0
+		for prop in owned:
+			var candidate_sale_price: int = get_sale_price(prop, game_config)
+			if cheapest == null or candidate_sale_price < cheapest_sale_price:
+				cheapest = prop
+				cheapest_sale_price = candidate_sale_price
+		if cheapest == null:
+			break
+		var sold_name: String = cheapest.display_name
+		if not sell_property(cheapest, economy, game_config):
+			break
+		owned.erase(cheapest)
+		forced_sales.append({"name": sold_name, "sale_price": cheapest_sale_price})
+		taxes_due = _sum_monthly_taxes(owned, game_config)
+
+	var taxes_paid: int = 0
+	var taxed_count: int = 0
+	if taxes_due > 0 and economy.spend(taxes_due, "Taxas mensais (%d imóvel(is))" % owned.size()):
+		taxes_paid = taxes_due
+		taxed_count = owned.size()
+
 	properties_changed.emit()
 	return {
 		"rent_received": rent_received,
 		"paid_count": paid_count,
 		"newly_rented": newly_rented,
 		"newly_vacated": newly_vacated,
+		"taxes_paid": taxes_paid,
+		"taxed_count": taxed_count,
+		"forced_sales": forced_sales,
 	}
+
+
+func _sum_monthly_taxes(owned: Array[PropertyData], game_config: GameConfig) -> int:
+	var total: int = 0
+	for prop in owned:
+		total += get_monthly_tax(prop, game_config)
+	return total
+
+
+## Soma das taxas mensais de todas as propriedades adquiridas no momento.
+func get_total_monthly_taxes(game_config: GameConfig) -> int:
+	return _sum_monthly_taxes(get_owned_properties(), game_config)
 
 
 func _find_adjacent_street_name(chunk_manager: ChunkManager, world_pos: Vector2i) -> String:

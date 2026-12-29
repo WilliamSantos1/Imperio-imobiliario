@@ -15,6 +15,12 @@ extends Resource
 @export var default_marketing_days_cost: int = 3
 @export var default_unlock_days_cost: int = 2
 
+@export_group("Mercado Imobiliário")
+## Perda percentual na venda em relação ao valor efetivamente pago na compra (0.10 = -10%).
+@export_range(0.0, 1.0, 0.01) var property_sale_loss_pct: float = 0.10
+## Taxa mensal cobrada por propriedade adquirida, como fração do valor de mercado atual.
+@export_range(0.0, 0.5, 0.005) var monthly_property_tax_rate: float = 0.01
+
 @export_group("Câmera")
 @export var camera_move_speed: float = 460.0
 @export var camera_smoothing_speed: float = 10.0
@@ -29,6 +35,20 @@ extends Resource
 
 @export_group("Objetivos de Desbloqueio")
 @export var unlock_objectives: Array[UnlockObjectiveConfig] = []
+
+
+## Valor de venda de um lote: valor efetivamente pago menos a perda percentual configurada.
+func get_sale_price(paid_price: int) -> int:
+	var loss: float = clampf(property_sale_loss_pct, 0.0, 1.0)
+	return int(round(float(maxi(0, paid_price)) * (1.0 - loss)))
+
+
+## Taxa mensal de uma propriedade adquirida: percentual configurado do valor de mercado atual.
+func get_monthly_property_tax(market_value: int) -> int:
+	var rate: float = maxf(0.0, monthly_property_tax_rate)
+	if rate <= 0.0 or market_value <= 0:
+		return 0
+	return int(round(float(market_value) * rate))
 
 
 ## Retorna a configuração de um tipo de propriedade (usa padrões se lista estiver vazia).

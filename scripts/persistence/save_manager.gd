@@ -5,7 +5,8 @@ extends RefCounted
 
 const DEFAULT_SAVE_PATH: String = "user://savegame.json"
 ## v2: preço/aluguel derivados de valor base fixo + fatores externos (renda da chunk e prédios especiais).
-const SAVE_VERSION: int = 2
+## v3: guarda o valor efetivamente pago (`purchase_price`) para a revenda com perda de 10% e taxas mensais.
+const SAVE_VERSION: int = 3
 
 
 static func has_save_file(path: String = DEFAULT_SAVE_PATH) -> bool:

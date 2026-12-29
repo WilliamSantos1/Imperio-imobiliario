@@ -24,6 +24,8 @@ enum OccupancyState {
 ## Valor final calculado: base do tipo x renda da chunk x prédios especiais.
 @export var price: int = 12000
 @export var monthly_rent: int = 2000
+## Valor efetivamente pago na compra pelo jogador (base do valor de revenda com perda).
+@export var purchase_price: int = 0
 ## Valor base do tipo no momento da avaliação, antes dos fatores externos.
 @export var base_price: int = 0
 @export var base_rent: int = 0
@@ -43,6 +45,11 @@ enum OccupancyState {
 
 func is_owned_by_player() -> bool:
 	return ownership_state == OwnershipState.OWNED and owner == "player"
+
+
+## Valor pago que serve de base para a revenda (fallback: valor de mercado para saves antigos).
+func get_paid_value() -> int:
+	return purchase_price if purchase_price > 0 else price
 
 
 func is_for_sale() -> bool:
@@ -94,6 +101,7 @@ func to_dict() -> Dictionary:
 		"wy": world_pos.y,
 		"price": price,
 		"monthly_rent": monthly_rent,
+		"purchase_price": purchase_price,
 		"base_price": base_price,
 		"base_rent": base_rent,
 		"adjacent_special_buildings": adjacent_special_buildings,
@@ -120,6 +128,7 @@ static func from_dict(data: Dictionary) -> PropertyData:
 	prop.world_pos = Vector2i(int(data.get("wx", 0)), int(data.get("wy", 0)))
 	prop.price = int(data.get("price", 0))
 	prop.monthly_rent = int(data.get("monthly_rent", 0))
+	prop.purchase_price = int(data.get("purchase_price", 0))
 	prop.base_price = int(data.get("base_price", prop.price))
 	prop.base_rent = int(data.get("base_rent", prop.monthly_rent))
 	prop.adjacent_special_buildings = int(data.get("adjacent_special_buildings", 0))
