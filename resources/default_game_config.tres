@@ -5,7 +5,6 @@
 [resource]
 script = ExtResource("1_game_cfg")
 starting_money = 24000
-starting_affordable_ceiling = 18000
 start_day = 1
 start_month = 1
 start_year = 1

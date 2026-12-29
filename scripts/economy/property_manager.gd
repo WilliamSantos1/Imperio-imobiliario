@@ -5,6 +5,7 @@ extends Node
 signal properties_changed()
 signal property_updated(prop: PropertyData)
 signal property_purchased(prop: PropertyData)
+signal property_sold(prop: PropertyData)
 
 var properties: Dictionary = {} # property_id -> PropertyData
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -20,7 +21,6 @@ func generate_properties_for_world(chunk_manager: ChunkManager, game_config: Gam
 	_rng.seed = world_seed + 7919
 
 	var counter: int = 1
-	var chunk0_props: Array[PropertyData] = []
 
 	for chunk in chunk_manager.chunks:
 		for cell in chunk.cells:
@@ -40,13 +40,8 @@ func generate_properties_for_world(chunk_manager: ChunkManager, game_config: Gam
 			var house_num: int = 100 + counter * 12 + _rng.randi_range(0, 9)
 			prop.display_name = "%s - %d" % [street, house_num]
 
-			var raw_price: int = _rng.randi_range(pt_cfg.base_price_min, pt_cfg.base_price_max)
 			var adj_specials: int = _count_adjacent_special_buildings(chunk_manager, cell.world_pos)
-			var mult: float = (1.0 + float(adj_specials) * special_bonus_pct) * chunk.get_value_multiplier()
-			prop.special_bonus_pct = float(adj_specials) * special_bonus_pct
-			prop.price = int(round(float(raw_price) * mult / 500.0)) * 500
-			var raw_rent: int = _rng.randi_range(pt_cfg.base_rent_min, pt_cfg.base_rent_max)
-			prop.monthly_rent = int(round(float(raw_rent) * mult / 50.0)) * 50
+			_apply_value_factors(prop, pt_cfg, chunk, adj_specials, special_bonus_pct)
 
 			prop.owner = ""
 			prop.ownership_state = PropertyData.OwnershipState.AVAILABLE
@@ -56,26 +51,42 @@ func generate_properties_for_world(chunk_manager: ChunkManager, game_config: Gam
 
 			cell.property_id = prop.property_id
 			properties[prop.property_id] = prop
-			if chunk.chunk_id == 0:
-				chunk0_props.append(prop)
 			counter += 1
 
-	# Garante que a chunk inicial tenha pelo menos uma propriedade acessível com o dinheiro inicial
-	if not chunk0_props.is_empty():
-		var ceiling: int = mini(game_config.starting_money, game_config.starting_affordable_ceiling)
-		var has_affordable: bool = false
-		for p in chunk0_props:
-			if p.price <= ceiling:
-				has_affordable = true
-				break
-		if not has_affordable:
-			var cheapest: PropertyData = chunk0_props[0]
-			for p in chunk0_props:
-				if p.price < cheapest.price:
-					cheapest = p
-			cheapest.price = maxi(5000, int(round(float(ceiling) * 0.75 / 500.0)) * 500)
-
 	properties_changed.emit()
+
+
+## Recalcula preço e aluguel de todas as propriedades a partir dos fatores externos
+## (nível de renda da chunk e prédios especiais adjacentes). Também normaliza saves antigos.
+func refresh_property_values_from_map(chunk_manager: ChunkManager, game_config: GameConfig, special_bonus_pct: float) -> void:
+	game_config.ensure_defaults()
+	for key in properties.keys():
+		var prop: PropertyData = properties[key] as PropertyData
+		if prop == null:
+			continue
+		var chunk: ChunkData = chunk_manager.get_chunk_by_id(prop.chunk_id)
+		var pt_cfg: PropertyTypeConfig = game_config.get_property_type(prop.property_type_id)
+		var adj_specials: int = _count_adjacent_special_buildings(chunk_manager, prop.world_pos)
+		_apply_value_factors(prop, pt_cfg, chunk, adj_specials, special_bonus_pct)
+	properties_changed.emit()
+
+
+## Aplica a regra de preço: valor base fixo do tipo x renda da chunk x bônus dos prédios especiais.
+func _apply_value_factors(
+	prop: PropertyData,
+	pt_cfg: PropertyTypeConfig,
+	chunk: ChunkData,
+	adj_specials: int,
+	special_bonus_pct: float
+) -> void:
+	prop.base_price = pt_cfg.base_price
+	prop.base_rent = pt_cfg.base_rent
+	prop.adjacent_special_buildings = maxi(0, adj_specials)
+	prop.special_bonus_pct = float(prop.adjacent_special_buildings) * special_bonus_pct
+	var chunk_mult: float = chunk.get_value_multiplier() if chunk != null else 1.0
+	var total_mult: float = chunk_mult * (1.0 + prop.special_bonus_pct)
+	prop.price = int(round(float(pt_cfg.base_price) * total_mult))
+	prop.monthly_rent = int(round(float(pt_cfg.base_rent) * total_mult))
 
 
 func get_property_by_id(property_id: String) -> PropertyData:
@@ -138,6 +149,25 @@ func purchase_property(prop: PropertyData, economy: EconomyManager, current_mont
 
 	property_updated.emit(prop)
 	property_purchased.emit(prop)
+	properties_changed.emit()
+	return true
+
+
+## Vende uma propriedade do jogador pelo valor de mercado atual (prop.price).
+## Se estiver alugada, o inquilino sai; o lote volta ao mercado sem histórico de posse.
+func sell_property(prop: PropertyData, economy: EconomyManager) -> bool:
+	if prop == null or not prop.is_owned_by_player():
+		return false
+	var sale_price: int = prop.price
+	prop.owner = ""
+	prop.ownership_state = PropertyData.OwnershipState.AVAILABLE
+	prop.occupancy_state = PropertyData.OccupancyState.AVAILABLE_FOR_SALE
+	prop.purchased_on_month_index = -1
+	prop.months_owned = 0
+	prop.total_earned = 0
+	economy.add_money(sale_price, "Venda: %s" % prop.display_name, false)
+	property_updated.emit(prop)
+	property_sold.emit(prop)
 	properties_changed.emit()
 	return true
 

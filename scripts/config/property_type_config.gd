@@ -4,10 +4,10 @@ extends Resource
 
 @export var type_id: String = "house"
 @export var display_name: String = "Casa"
-@export var base_price_min: int = 12000
-@export var base_price_max: int = 20000
-@export var base_rent_min: int = 1800
-@export var base_rent_max: int = 3000
+## Preço base fixo do tipo, antes dos fatores externos (renda da chunk e prédios especiais).
+@export var base_price: int = 15000
+## Aluguel mensal base fixo do tipo, antes dos fatores externos.
+@export var base_rent: int = 2600
 ## Chance mensal de uma propriedade desocupada ser alugada automaticamente (0..1).
 @export_range(0.0, 1.0, 0.05) var rent_chance_when_vacant: float = 0.75
 ## Chance mensal de um inquilino desocupar uma propriedade alugada (0..1).
@@ -25,10 +25,8 @@ extends Resource
 static func create_default(
 	p_type_id: String,
 	p_name: String,
-	p_price_min: int,
-	p_price_max: int,
-	p_rent_min: int,
-	p_rent_max: int,
+	p_base_price: int,
+	p_base_rent: int,
 	p_rent_chance: float,
 	p_vacate_chance: float,
 	p_purchase_days: int,
@@ -38,10 +36,8 @@ static func create_default(
 	var cfg: PropertyTypeConfig = PropertyTypeConfig.new()
 	cfg.type_id = p_type_id
 	cfg.display_name = p_name
-	cfg.base_price_min = p_price_min
-	cfg.base_price_max = p_price_max
-	cfg.base_rent_min = p_rent_min
-	cfg.base_rent_max = p_rent_max
+	cfg.base_price = p_base_price
+	cfg.base_rent = p_base_rent
 	cfg.rent_chance_when_vacant = p_rent_chance
 	cfg.vacate_chance_when_rented = p_vacate_chance
 	cfg.purchase_days_cost = p_purchase_days

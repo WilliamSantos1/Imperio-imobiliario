@@ -21,8 +21,14 @@ enum OccupancyState {
 @export var local_pos: Vector2i = Vector2i.ZERO
 @export var world_pos: Vector2i = Vector2i.ZERO
 
+## Valor final calculado: base do tipo x renda da chunk x prédios especiais.
 @export var price: int = 12000
 @export var monthly_rent: int = 2000
+## Valor base do tipo no momento da avaliação, antes dos fatores externos.
+@export var base_price: int = 0
+@export var base_rent: int = 0
+## Quantidade de prédios especiais que valorizam este lote.
+@export var adjacent_special_buildings: int = 0
 @export var special_bonus_pct: float = 0.0
 @export var owner: String = ""
 @export var ownership_state: OwnershipState = OwnershipState.AVAILABLE
@@ -80,6 +86,9 @@ func to_dict() -> Dictionary:
 		"wy": world_pos.y,
 		"price": price,
 		"monthly_rent": monthly_rent,
+		"base_price": base_price,
+		"base_rent": base_rent,
+		"adjacent_special_buildings": adjacent_special_buildings,
 		"special_bonus_pct": special_bonus_pct,
 		"owner": owner,
 		"ownership_state": int(ownership_state),
@@ -103,6 +112,9 @@ static func from_dict(data: Dictionary) -> PropertyData:
 	prop.world_pos = Vector2i(int(data.get("wx", 0)), int(data.get("wy", 0)))
 	prop.price = int(data.get("price", 0))
 	prop.monthly_rent = int(data.get("monthly_rent", 0))
+	prop.base_price = int(data.get("base_price", prop.price))
+	prop.base_rent = int(data.get("base_rent", prop.monthly_rent))
+	prop.adjacent_special_buildings = int(data.get("adjacent_special_buildings", 0))
 	prop.special_bonus_pct = float(data.get("special_bonus_pct", 0.0))
 	prop.owner = String(data.get("owner", ""))
 	prop.ownership_state = int(data.get("ownership_state", 0)) as OwnershipState

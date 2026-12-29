@@ -4,7 +4,8 @@ extends RefCounted
 ## Salva TODO o mapa gerado para garantir que carregar uma partida nunca regenere o mundo.
 
 const DEFAULT_SAVE_PATH: String = "user://savegame.json"
-const SAVE_VERSION: int = 1
+## v2: preço/aluguel derivados de valor base fixo + fatores externos (renda da chunk e prédios especiais).
+const SAVE_VERSION: int = 2
 
 
 static func has_save_file(path: String = DEFAULT_SAVE_PATH) -> bool:
@@ -78,4 +79,11 @@ static func load_game(path: String = DEFAULT_SAVE_PATH) -> Dictionary:
 	if not data.has("chunks") or not data.has("economy") or not data.has("time"):
 		return {"ok": false, "error": "Dados essenciais ausentes no salvamento."}
 
-	return {"ok": true, "data": data}
+	var version: int = int(data.get("save_version", 1))
+	if version > SAVE_VERSION:
+		return {
+			"ok": false,
+			"error": "Salvamento da versão %d não é suportado por esta versão do jogo." % version,
+		}
+
+	return {"ok": true, "data": data, "version": version}

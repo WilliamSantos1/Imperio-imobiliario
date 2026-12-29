@@ -115,6 +115,23 @@ func action_buy_property(prop: PropertyData) -> void:
 	ui_manager.refresh_objectives()
 
 
+func action_sell_property(prop: PropertyData) -> void:
+	if prop == null or not prop.is_owned_by_player():
+		return
+	var sale_price: int = prop.price
+	var sold: bool = property_manager.sell_property(prop, economy_manager)
+	if not sold:
+		return
+
+	inventory_manager.sync_properties(property_manager.get_owned_properties())
+	ui_manager.show_toast(
+		"Vendeu %s por %s!" % [prop.display_name, EconomyManager.format_currency(sale_price)],
+		HudTheme.TEXT_GREEN
+	)
+	_refresh_selected_panel()
+	ui_manager.refresh_objectives()
+
+
 func action_find_tenant(prop: PropertyData) -> void:
 	if prop == null or not prop.is_owned_by_player():
 		return
@@ -247,6 +264,7 @@ func action_load_game() -> void:
 		return
 
 	var data: Dictionary = res["data"]
+	var source_version: int = int(res.get("version", 1))
 	var saved_map_cfg: Variant = data.get("map_config", {})
 	if typeof(saved_map_cfg) == TYPE_DICTIONARY:
 		var mc: Dictionary = saved_map_cfg
@@ -266,6 +284,10 @@ func action_load_game() -> void:
 
 	chunk_manager.load_from_data(saved_seed, saved_chunks)
 	property_manager.load_from_data(saved_props)
+	# Reaplica a regra vigente (base fixa x renda da chunk x prédios especiais); migra saves v1.
+	property_manager.refresh_property_values_from_map(
+		chunk_manager, game_config, map_config.special_building_bonus_pct
+	)
 	economy_manager.from_dict(saved_econ)
 	time_manager.from_dict(saved_time)
 	unlock_manager.configure(game_config)
@@ -285,7 +307,12 @@ func action_load_game() -> void:
 	_last_selected_prop = null
 	ui_manager.hide_cell_panel()
 	ui_manager.refresh_all()
-	ui_manager.show_toast("Partida carregada (seed %d)!" % saved_seed, HudTheme.TEXT_GREEN)
+	var load_msg: String = "Partida carregada (seed %d)!" % saved_seed
+	if source_version < SaveManager.SAVE_VERSION:
+		load_msg = "Partida carregada (seed %d, save v%d migrado para v%d)!" % [
+			saved_seed, source_version, SaveManager.SAVE_VERSION
+		]
+	ui_manager.show_toast(load_msg, HudTheme.TEXT_GREEN)
 
 
 func get_property_type_config(type_id: String) -> PropertyTypeConfig:

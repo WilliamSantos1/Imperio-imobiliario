@@ -5,8 +5,6 @@ extends Resource
 @export_group("Economia Inicial")
 ## Saldo inicial (suficiente para comprar ao menos uma propriedade no início).
 @export var starting_money: int = 24000
-## Quantidade máxima do preço de uma propriedade inicial garantida na chunk 0.
-@export var starting_affordable_ceiling: int = 18000
 
 @export_group("Tempo e Calendário")
 @export_range(1, 30, 1) var start_day: int = 1
@@ -47,10 +45,10 @@ func ensure_defaults() -> void:
 	if property_types.is_empty():
 		property_types = [
 			PropertyTypeConfig.create_default(
-				"house", "Casa", 12000, 19500, 2100, 3400, 0.80, 0.14, 2, 3, Color(0.84, 0.45, 0.30)
+				"house", "Casa", 15000, 2600, 0.80, 0.14, 2, 3, Color(0.84, 0.45, 0.30)
 			),
 			PropertyTypeConfig.create_default(
-				"empty_lot", "Terreno Vazio", 6000, 11000, 950, 1750, 0.70, 0.16, 1, 2, Color(0.82, 0.72, 0.48)
+				"empty_lot", "Terreno Vazio", 8000, 1200, 0.70, 0.16, 1, 2, Color(0.82, 0.72, 0.48)
 			),
 		]
 
