@@ -1,9 +1,9 @@
 # Plano — Sistema de Pets
 
-- Estado: em execução (aguardando início)
+- Estado: concluído
 - Responsável: `gameplay` (chat de lógica no Godot)
 - Criado em: 2026-12-29
-- Concluído em: —
+- Concluído em: 2026-12-30
 - Origem: especificação do dono do jogo recebida em 2026-12-29
 
 ## Objetivo
@@ -168,18 +168,18 @@ equivalente acordado), seguindo os padrões de `scripts/config`, `scripts/data` 
   máscara conforme a técnica escolhida) deve ser documentado no guia.
 
 ## Critérios de conclusão
-- [ ] É possível criar e instanciar um pet com todos os atributos definidos
-- [ ] O potencial influencia corretamente os atributos finais (cálculo sempre a partir da base)
-- [ ] Raridade e potencial funcionam de forma independente
-- [ ] É possível alterar o elemento e visualizar a mudança de paleta (mesmo PNG, sem gerar outro)
-- [ ] É possível aplicar diferentes texturas sobre o sprite (aplicar, remover, trocar, intensidade, escala)
-- [ ] É possível combinar elemento e textura simultaneamente, sem a textura substituir a paleta
-- [ ] É possível ativar e personalizar uma aura (ativar/desativar, estilo, cor, intensidade, tamanho)
-- [ ] O Debug Mode permite editar atributos e ver as alterações em tempo real, incluindo atributos finais
-- [ ] O Debug Mode permite testar diferentes elementos e texturas (e aura) no mesmo pet
-- [ ] É possível salvar e reutilizar configurações de pets em Resources (`.tres`) sem contaminar outras instâncias
-- [ ] Estrutura preparada para integração com o inventário e futuro combate (sem implementar combate)
-- [ ] Guia em `planos/artefatos/pets-guia.md` (como usar o Debug Mode e adicionar pets, elementos, texturas e auras) e resumo de arquivos criados/modificados
+- [x] É possível criar e instanciar um pet com todos os atributos definidos
+- [x] O potencial influencia corretamente os atributos finais (cálculo sempre a partir da base)
+- [x] Raridade e potencial funcionam de forma independente
+- [x] É possível alterar o elemento e visualizar a mudança de paleta (mesmo PNG, sem gerar outro)
+- [x] É possível aplicar diferentes texturas sobre o sprite (aplicar, remover, trocar, intensidade, escala)
+- [x] É possível combinar elemento e textura simultaneamente, sem a textura substituir a paleta
+- [x] É possível ativar e personalizar uma aura (ativar/desativar, estilo, cor, intensidade, tamanho)
+- [x] O Debug Mode permite editar atributos e ver as alterações em tempo real, incluindo atributos finais
+- [x] O Debug Mode permite testar diferentes elementos e texturas (e aura) no mesmo pet
+- [x] É possível salvar e reutilizar configurações de pets em Resources (`.tres`) sem contaminar outras instâncias
+- [x] Estrutura preparada para integração com o inventário e futuro combate (sem implementar combate)
+- [x] Guia em `planos/artefatos/pets-guia.md` (como usar o Debug Mode e adicionar pets, elementos, texturas e auras) e resumo de arquivos criados/modificados
 
 ## Passos
 1. Ler `AGENTS.md`, `MEMORIA.md`, este plano, `scripts/data`, `scripts/economy/inventory_manager.gd`,
@@ -196,12 +196,32 @@ equivalente acordado), seguindo os padrões de `scripts/config`, `scripts/data` 
 8. Mover este plano para `planos/executados/` ao concluir.
 
 ## Decisões abertas (definir na implementação e registrar)
-- Valores dos incrementos de potencial (0–5 estrelas) e por level; fórmula final centralizada.
-- Lista inicial efetiva de elementos, texturas e estilos de aura (exemplos da spec são sugestões).
-- Técnica de shader para recoloração (indexada, máscaras, luminância ou substituição de paleta).
-- Atalho/forma de acesso ao Debug Mode (ex.: tecla de função ou opção de desenvolvedor).
-- Onde os arquivos de pets ficam (`scripts/pets/` + `resources/pets/` ou equivalente).
-- Quantidade e conteúdo das espécies iniciais (basta o placeholder ou já cadastrar espécies?).
+- [x] Valores dos incrementos de potencial (0–5 estrelas) e por level; fórmula final centralizada.
+  → Multiplicadores **1,00 / 1,05 / 1,12 / 1,20 / 1,32 / 1,50** e crescimento de **5% do base por
+  nível** (`level_growth_per_level = 0,05`, nível máx. 100), tudo em
+  `resources/pets/pet_balance.tres`; modificadores flat/percentuais aplicados depois
+  (`PetStatModifier`). Registrado em `MEMORIA.md` e no guia.
+- [x] Lista inicial efetiva de elementos, texturas e estilos de aura (exemplos da spec são sugestões).
+  → 4 elementos (Fogo, Água, Natureza, Elétrico), 6 texturas (Escamas, Pelagem, Cristal, Rochas,
+  Metal, Manchas — procedurais) e 5 auras (Aura de Fogo/Chama, Elétrica, Mágica, Sombria,
+  Luminosa/Pulsante).
+- [x] Técnica de shader para recoloração (indexada, máscaras, luminância ou substituição de paleta).
+  → **Remapeamento por luminância com paleta de 5 tons** (`pet_palette.gdshader`): preserva
+  detalhes, sombras e iluminação, serve para qualquer PNG sem gerar imagem nova.
+- [x] Atalho/forma de acesso ao Debug Mode (ex.: tecla de função ou opção de desenvolvedor).
+  → **F9** abre/fecha; **Esc** fecha (registrado em `README.md`, `MEMORIA.md` e no guia).
+- [x] Onde os arquivos de pets ficam (`scripts/pets/` + `resources/pets/` ou equivalente).
+  → `scripts/pets/{data,rendering/shaders,debug}` + `pet_stat_calculator.gd`,
+  `pet_catalog.gd`, `pet_manager.gd` e `resources/pets/{elements,textures,auras,species,skills,saved}`.
+- [x] Quantidade e conteúdo das espécies iniciais (basta o placeholder ou já cadastrar espécies?).
+  → Uma espécie inicial `pet_placeholder` (placeholder `sprites/pets/teste.png`) com a skill de
+  exemplo; novas espécies entram como `.tres` em `resources/pets/species/` sem mudar código.
+
+## Decisões que ficam em aberto para a próxima frente
+- Como o jogador obtém pets na partida (hoje só pelo botão `Adicionar cópia ao jogador` do Debug),
+  evolução de level, aprendizado de habilidades e combate (etapa futura).
+- Telas de pets para o jogador (coleção/inventário) — se adiante, abrir frente com `ui`.
+- Sprites definitivos no lugar de `sprites/pets/teste.png` (padrão documentado no guia).
 
 ## Entregáveis
 - Código de pets (dados, cálculo de atributos, gerenciador, componente visual, shaders, Debug Mode, integração com inventário).
@@ -211,5 +231,8 @@ equivalente acordado), seguindo os padrões de `scripts/config`, `scripts/data` 
 - `MEMORIA.md`, `agentes/gameplay/handoff.md` e `historico.md` atualizados.
 
 ## Artefatos
-- `planos/artefatos/pets-guia.md` — a criar
-- `sprites/pets/teste.png` — placeholder já disponível no repositório
+- `planos/artefatos/pets-guia.md` — entregue (arquivos criados/modificados, Debug Mode, como
+  adicionar recursos, padrão dos PNGs, camadas visuais e integração)
+- `sprites/pets/teste.png` — placeholder usado para validar recoloração, texturas, aura e Debug
+- `resources/pets/saved/pet_exemplo_lumi.tres` — pet de exemplo gerado pelo Debug Mode
+- `resources/pets/**/*.tres` — elementos, texturas, auras, skill, espécie e balanceamento

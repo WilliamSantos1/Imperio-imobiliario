@@ -23,7 +23,7 @@ Histórico detalhado fica em `agentes/<papel>/historico.md`; planos ficam em `pl
 
 - `scenes/main.tscn`: nó `Main` (`GameManager`) com `MapManager`, `ChunkManager`, `CameraController`,
   `EconomyManager`, `PropertyManager`, `InventoryManager`, `TimeManager`, `UnlockManager`,
-  `UIManager`.
+  `UIManager`, `PetManager` e `PetDebug`.
 - `scripts/config/`: `GameConfig`, `MapConfig`, `PropertyTypeConfig`, `UnlockObjectiveConfig`
   (Resources `.tres` em `resources/`).
 - `scripts/data/`: `CellData`, `ChunkData`, `PropertyData`, `InventoryItemData`.
@@ -33,12 +33,20 @@ Histórico detalhado fica em `agentes/<papel>/historico.md`; planos ficam em `pl
 - `scripts/economy/`: `EconomyManager`, `PropertyManager`, `InventoryManager`.
 - `scripts/time/`: `TimeManager` (calendário, custo em dias, virada mensal única).
 - `scripts/progression/`: `UnlockManager` (objetivos e desbloqueio de setores/chunks).
-- `scripts/persistence/`: `SaveManager` (JSON em `user://savegame.json`, `SAVE_VERSION = 3`,
-  salva mapa, economia, tempo, propriedades, inventário, objetivos e câmera; save v1 carrega
-  com preço/aluguel recalculados pelos fatores; versões futuras são rejeitadas).
+- `scripts/persistence/`: `SaveManager` (JSON em `user://savegame.json`, `SAVE_VERSION = 4`,
+  salva mapa, economia, tempo, propriedades, inventário, objetivos, pets e câmera; save v1 carrega
+  com preço/aluguel recalculados pelos fatores; saves v3 (sem seção `pets`) iniciam sem pets;
+  versões futuras são rejeitadas).
 - `scripts/core/game_manager.gd`: orquestra tudo por sinais e ações (`action_*`).
 - `scripts/ui/`: `HudTheme`, `UIManager` (HUD, painel de célula/propriedade, painel de setor
   bloqueado, inventário, objetivos, resumo mensal, toasts).
+- `scripts/pets/`: sistema de pets —
+  `data/` (`PetData` espécie, `PetInstance` instância única, `PetSkillData`, `PetElementData`,
+  `PetTextureData`, `PetAuraData`, `PetStatModifier`, `PetBalanceConfig`),
+  `pet_stat_calculator.gd` (cálculo de atributos), `pet_catalog.gd` (descobre `.tres` por
+  diretório em `resources/pets/`), `pet_manager.gd` (criar/remover/consultar/selecionar +
+  inventário), `rendering/` (`PetVisual` + shaders de paleta/textura/aura) e
+  `debug/` (`PetDebug`, atalho **F9**). Guia completo em `planos/artefatos/pets-guia.md`.
 
 ## Regras e conteúdo vigentes (protótipo)
 
@@ -131,7 +139,8 @@ Histórico detalhado fica em `agentes/<papel>/historico.md`; planos ficam em `pl
   desbloqueada, via `GameManager.action_focus_chunk`); o menu fecha com clique esquerdo fora dele
   (exceto no botão `Objetivos`, que continua alternando) ou ao clicar em `Desbloquear Setor`;
   roda do mouse não fecha.
-- **Persistência:** `user://savegame.json` com versão 3. `PropertyData` guarda `purchase_price`,
+- **Persistência:** `user://savegame.json` com versão 4 (seção `pets`; saves v1/v2/v3 seguem
+  aceitos). `PropertyData` guarda `purchase_price`,
   `base_price`, `base_rent`, `adjacent_special_buildings` e `special_bonus_pct`, além do
   `price`/`monthly_rent` finais. Construção/demolição alteram `CellData.type`/`visual_variant`
   e `property_type_id`, que já são persistidos no save v3 (sem mudança de schema). Ao carregar,
@@ -155,6 +164,36 @@ Histórico detalhado fica em `agentes/<papel>/historico.md`; planos ficam em `pl
   caixa` e lista eventuais vendas forçadas.
 - **Observação:** `property_types` e `unlock_objectives` não estão preenchidos nos `.tres`; valem
   os defaults montados em `game_config.gd`.
+- **Pets — estrutura (sem combate nesta etapa):** criaturas colecionáveis com `name`, `level`,
+  `hp`, `damage`, `attack_speed`, `element`, `potential` (0–5 estrelas), `rarity`
+  (Normal/Raro/Épico/Lendário, **independente** do potencial) e `skills` (coleção pode ser vazia;
+  apenas dados — nome, descrição, tipo, dano, elemento e efeitos especiais). Cada espécie
+  (`PetData`) tem atributos base e sprite; cada instância (`PetInstance`) tem `instance_id`
+  único e personalização própria, com `duplicate_for_edit()` para isolar edições.
+- **Pets — fórmula de atributos (centralizada):** `final = round((base + base × (multiplicador_potencial − 1) + base × crescimento_nível × (level − 1) + flat) × (1 + percentual))`.
+  Multiplicadores 0–5 ★ = **1,00 / 1,05 / 1,12 / 1,20 / 1,32 / 1,50**; crescimento **5% do base por
+  nível** acima do 1 (`level_growth_per_level = 0,05`), nível máximo 100. Tudo em
+  `resources/pets/pet_balance.tres`; o cálculo parte sempre do base (`PetStatCalculator`) e aceita
+  `PetStatModifier` (flat + percentual) como porta para equipamentos/buffs futuros.
+- **Pets — visual (4 camadas independentes):** ordem de desenho sprite original → recoloração →
+  textura → aura, num componente reutilizável `PetVisual`. Recoloração por **luminância com
+  paleta de 5 tons** (`pet_palette.gdshader`) — mesmo PNG assume qualquer elemento sem gerar
+  imagem nova e preserva detalhes/sombras/iluminação. Textura (`pet_texture.gdshader`) é camada
+  adicional procedural ou PNG próprio, com intensidade e escala, sempre dentro da silhueta.
+  Aura (`pet_aura.gdshader`) expande a máscara alfa ao redor do corpo com cor, intensidade,
+  tamanho e estilo animado. Elementos/texturas/auras/espécies são `.tres` descobertos por
+  `PetCatalog` — adicionar recurso nenhum altera código de renderização.
+- **Pets — Debug Mode:** ferramenta de desenvolvedor acessível pela tecla **F9** (Esc fecha):
+  preview ampliado em tempo real, edição de nome/level/HP base/dano base/velocidade de
+  ataque/potencial/raridade/elemento com atributos finais visíveis, comparação de elementos lado
+  a lado, texturas (aplicar/remover/intensidade/escala), aura (ativar, estilo, cor, intensidade,
+  tamanho) e **salvar/exportar `.tres`**. Edita sempre uma cópia profunda: não contamina o pet
+  original nem a espécie do catálogo.
+- **Pets — integração:** `PetManager` reutiliza o inventário existente (`InventoryManager.sync_pets`,
+  categoria `"pet"` preservando `"property"`), com identificação única por instância e várias
+  instâncias da mesma espécie diferindo em level/potencial/atributos/personalização. Save **v4**
+  com seção `pets`; saves v3 e anteriores continuam válidos. Telas de pets para o jogador ficam
+  para a frente `ui` e o combate para etapa futura.
 
 ## Decisões tomadas
 
@@ -177,6 +216,11 @@ Histórico detalhado fica em `agentes/<papel>/historico.md`; planos ficam em `pl
 | 2026-12-29 | Ações de gerenciar o lote (vender, demolir, construir) ficam num modal aberto pelo botão de engrenagem no painel do lote; o aviso de venda de 90% sai do painel | Correção do dono do jogo: painel de informações mais limpo, sem aviso de venda, com modal de opções e lista de modelos com imagem |
 | 2026-12-29 | Custo de construção = 80% do valor de mercado do prefab no lote (renda da chunk × prédios especiais); lista de modelos em ordem crescente de custo; roda do mouse fora não fecha modal/painel | Correção do dono do jogo: usar valor de mercado como base, ordenar do mais barato ao mais caro e evitar fechamento acidental no scroll |
 | 2026-12-29 | Novo sistema de pets (colecionáveis, **sem combate nesta etapa**): atributos, raridade independente de potencial 0–5, skills vazias, elementos por shader, texturas, aura, componente visual reutilizável, Debug Mode e preparação para o inventário; placeholder `sprites/pets/teste.png` | Pedido do dono do jogo; plano detalhado em `planos/em-execucao/sistema-de-pets.md`, responsável `gameplay` |
+| 2026-12-30 | Fórmula de atributos de pets: `base × multiplicador_de_potencial + base × 0,05 × (level − 1)` (+ modificadores flat/percentuais), com multiplicadores 0–5 ★ = 1,00/1,05/1,12/1,20/1,32/1,50 e crescimento de 5% por nível — tudo em `resources/pets/pet_balance.tres` | Incrementos centralizados e sempre recalculados do base, sem multiplicação acumulada; deixa preparado para equipamentos/buffs |
+| 2026-12-30 | Recoloração de pets por **luminância com paleta de 5 tons** (escuro → claro) em vez de paleta indexada/máscaras | Preserva detalhes, sombras e iluminação do PNG original com um único asset servindo a todos os elementos |
+| 2026-12-30 | Elementos, texturas, auras, skills, espécies e balanceamento ficam como `.tres` em `resources/pets/`, descobertos por `PetCatalog` por diretório | Adicionar recurso não exige alterar shader, renderização ou catálogo em código |
+| 2026-12-30 | Debug Mode de pets no atalho **F9** (Esc fecha), editando sempre uma cópia profunda (`duplicate_for_edit`) e exportando `.tres` | Ferramenta de desenvolvedor não pode contaminar o pet original nem a espécie do catálogo |
+| 2026-12-30 | Save **v4** com seção `pets` e integração ao inventário existente pela categoria `"pet"` (`InventoryManager.sync_pets`) | Reutilizar o inventário em vez de duplicar sistema; mantém saves v1–v3 carregando |
 
 ## A definir (não assumir como decidido)
 
@@ -193,3 +237,10 @@ Histórico detalhado fica em `agentes/<papel>/historico.md`; planos ficam em `pl
   textos; migrar defaults de `game_config.gd` para `resources/*.tres`.
 - Escopo da UI base (menus, onboarding, telas) — ver `planos/em-execucao/base-ui.md`.
 - Estratégia de testes/validação automatizada no Godot.
+- **Pets:** como o jogador obtém pets na partida (hoje só pelo Debug Mode `Adicionar cópia ao
+  jogador`), evolução de level/obtenção de potencial, aprendizado de habilidades e qualquer
+  sistema de combate — todos fora da etapa atual. Ajuste fino dos valores de balanceamento
+  (multiplicadores de potencial e crescimento por nível) pode mudar, mas hoje estão fechados em
+  `resources/pets/pet_balance.tres`.
+- **Pets:** telas de coleção/inventário de pets para o jogador (frente `ui`) e sprites definitivos
+  no lugar de `sprites/pets/teste.png`.

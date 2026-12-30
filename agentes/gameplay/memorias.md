@@ -24,6 +24,21 @@ Decisões do projeto inteiro vão em `MEMORIA.md`.
   `build_property` soma o custo ao `purchase_price` acumulado e `demolish_property` preserva o
   `purchase_price`. `GameConfig.get_house_prefabs()` ordena por `base_price` crescente (equivale
   a custo crescente no mesmo lote).
+- **Pets — cálculo:** `PetStatCalculator.calculate(pet, balance, modifiers)` sempre reconstrói o
+  valor a partir de `pet.data.base_*`; nunca acumule sobre o resultado anterior. `get_breakdown()`
+  explica base/bônus de potencial/bônus de nível/final (é o que o Debug exibe). Multiplicadores e
+  crescimento só vêm de `PetBalanceConfig` (`resources/pets/pet_balance.tres`).
+- **Pets — dados:** `PetInstance.create_from_species()` **duplica** o `PetData` da espécie; use
+  `duplicate_for_edit()` (cópia profunda de data, aura e modificadores) antes de editar em
+  qualquer ferramenta, para não contaminar catálogo nem outras instâncias. Raridade é enum e
+  nunca entra na fórmula de atributos.
+- **Pets — renderização:** `PetVisual` é a única porta dos shaders (3 `ShaderMaterial` criados uma
+  vez no `_init`); trocar elemento/textura/aura usa `set_element`, `set_texture_layer`,
+  `set_aura_config` e cada um só mexe na própria camada. Novos elementos/texturas/auras são
+  `.tres` descobertos por `PetCatalog` — não adicionar `if` por id em shader ou visual.
+- **Pets — inventário:** `InventoryManager.sync_pets(pets, selected_pet_id)` remove só a categoria
+  `"pet"` e recria os itens, sempre depois de `sync_properties` no carregamento; metadados do item
+  espelham level, potencial, raridade, elemento, textura e atributos finais.
 
 ## Decisões
 - 2026-12-29: preço e aluguel base fixos por tipo (Casa 15000/2600; Terreno Vazio 8000/1200);
@@ -45,6 +60,12 @@ Decisões do projeto inteiro vão em `MEMORIA.md`.
   Moderna 8); o custo soma ao `purchase_price` (base da venda de 90%). Demolição é grátis, sem
   dias e sem reembolso; o `purchase_price` acumulado permanece. `GameConfig.get_house_prefabs()`
   lista os prefabs por custo crescente (`base_price`).
+- 2026-12-30: `SAVE_VERSION = 4` — nova seção `pets` (`{"pets": [...], "selected_pet_id": ...}`);
+  saves v1–v3 continuam aceitos (sem a seção, os pets iniciam vazios) e versões futuras são
+  rejeitadas. `save_game(..., path, pet_manager)` ganhou o parâmetro opcional no fim.
+- 2026-12-30: Debug Mode de pets no **F9** (Esc fecha), em `CanvasLayer` próprio (`layer = 20`)
+  montado em código por `PetDebug.setup(pet_manager)`; edita sempre `duplicate_for_edit()` e só
+  persiste com `save_current_pet(caminho)` (aceita `res://` e `user://`, cria a pasta).
 
 - `GameManager.action_focus_chunk(chunk_id)` centraliza o foco de câmera em um setor
   (`_get_chunk_center_px` com origem + tamanho da chunk × `tile_size`), reaproveitado pelo
@@ -60,3 +81,11 @@ Decisões do projeto inteiro vão em `MEMORIA.md`.
 - Obra que cruza o fim do mês dispara `month_completed` dentro de `consume_days` já com a casa
   nova: ela entra no fechamento (taxa/aluguel) e pode até ser vendida automaticamente se faltar
   saldo para as taxas.
+- **Pets:** `PetCatalog._load_dir` varre diretório em tempo de execução — `.tres` novos precisam
+  estar no projeto (reimportado) para aparecerem; em build exportado a varredura pode não achar
+  arquivos, então se for necessário empacotar espécies, referencie-as explicitamente. O Debug grava
+  em `res://resources/pets/saved/`, que só funciona em execução do editor/projeto (não em export
+  com `res://` somente-leitura — use `user://` nesse caso).
+- **Pets:** o shader de paleta **substitui** a cor onde o alfa é opaco (`palette_strength = 1`),
+  então a camada de sprite original fica embaixo só como referência/alinhamento; a textura é
+  desenhada com o alfa do sprite e a aura não cobre o corpo (é anulada onde o próprio alfa é ~1).

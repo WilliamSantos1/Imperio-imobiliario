@@ -28,19 +28,29 @@ Não define layout visual nem fluxo de telas (isso é `ui`).
 - Entregue em 2026-12-29: desbloqueio de setor não consome mais dias (`unlock_days_cost` e
   `default_unlock_days_cost` default 0; `action_unlock_chunk`/`action_claim_objective` não
   chamam `consume_days`); `GameManager.action_focus_chunk` foca a câmera no setor.
+- Entregue em 2026-12-30: **sistema de pets** (plano `sistema-de-pets.md` concluído, sem combate):
+  dados (`PetData`/`PetInstance`/`PetSkillData`), fórmula centralizada de atributos
+  (`PetStatCalculator` + `resources/pets/pet_balance.tres`), catálogo `.tres`
+  (`PetCatalog`), `PetManager` integrado ao inventário (categoria `"pet"`), `PetVisual` com 4
+  camadas e 3 shaders (paleta por luminância, textura, aura), Debug Mode no atalho **F9** que
+  edita cópia isolada e exporta `.tres`, save **v4** com seção `pets` (v1–v3 seguem válidos) e
+  guia em `planos/artefatos/pets-guia.md`.
 - Planos ativos:
+  - `planos/executados/sistema-de-pets.md` (concluído em 2026-12-30)
   - `planos/em-execucao/base-regras-e-conteudo.md`
-  - `planos/em-execucao/sistema-de-pets.md` (aguardando início)
-- Últimos commits de referência: `fix(gameplay): calcula custo de construção pelo valor de mercado`
-  e `feat(gameplay): desbloqueia setor sem dias e foca câmera no setor`
+- Últimos commits de referência: `feat(pets): ...` (sistema de pets) e
+  `docs(pets): ...` (guia, memória e plano)
+- Validação: `test_pets.gd` + regressão (`test_build_demolish`, `test_gameplay_changes`,
+  `test_sale_tax`, `test_objectives_ui`, `test_special_ui`) e smoke headless — todos sem falhas.
 
 ## Próximo passo
 1. Consolidar `planos/artefatos/base-regras.md` com as regras vigentes e as decisões já fechadas
    (preço/aluguel fixo, fatores externos, venda) e o que segue em aberto.
 2. Escrever `planos/artefatos/base-conteudo.md`, fechar as decisões abertas em lote com o dono do
    jogo e migrar `property_types`/`unlock_objectives` para `.tres`.
-3. Ao iniciar o sistema de pets, seguir `planos/em-execucao/sistema-de-pets.md` (estrutura,
-   atributos, visual por shader, Debug Mode; sem combate; placeholder `sprites/pets/teste.png`).
+3. Pets: próximas frentes são as telas de pets para o jogador (abrir frente com `ui`) e, depois,
+   como o jogador obtém pets/evolui e o sistema de combate com as skills — todos fora do escopo
+   atual. Ajuste fino dos valores em `resources/pets/pet_balance.tres` quando houver teste real.
 
 ## Coordenação
 - Reporta a: orquestrador

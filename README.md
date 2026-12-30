@@ -20,6 +20,7 @@ Simulador 2D top-down de gerenciamento imobiliário desenvolvido em **Godot 4.8*
 - **Scroll do mouse** ou botões **`-` / `+`**: zoom com limites mínimo e máximo.
 - **Clique esquerdo em uma célula**: inspecionar terreno ou comprar/administrar propriedade.
 - **Passar Mês**: encerra o mês manualmente (protegido contra duplicação ao cruzar o dia 30).
+- **F9**: abre/fecha o Debug Mode de pets (ferramenta de desenvolvedor; **Esc** fecha).
 
 ## Arquitetura do projeto
 
@@ -40,6 +41,9 @@ Simulador 2D top-down de gerenciamento imobiliário desenvolvido em **Godot 4.8*
 - `scripts/persistence/save_manager.gd`: salvamento/carregamento completo em `user://savegame.json` preservando o mapa exato gerado.
 - `scripts/core/game_manager.gd`: orquestração via sinais entre todos os sistemas.
 - `scripts/ui/`: `HudTheme` e `UIManager` (HUD fixa em `CanvasLayer`).
+- `scripts/pets/`: sistema de pets (`PetData`/`PetInstance` + `PetStatCalculator`, `PetManager`,
+  `PetCatalog`, `PetVisual` com 3 shaders e o `PetDebug` no atalho **F9**) com recursos `.tres` em
+  [`resources/pets/`](resources/pets/) — ver [`planos/artefatos/pets-guia.md`](planos/artefatos/pets-guia.md).
 - [`scenes/main.tscn`](scenes/main.tscn): cena principal.
 
 ## Documentação e trabalho em equipe (agentes/harnesses)
@@ -56,3 +60,9 @@ Simulador 2D top-down de gerenciamento imobiliário desenvolvido em **Godot 4.8*
 - **Modelos de casa (prefabs)**: cada modelo é um `PropertyTypeConfig` com `house_variant` 0..3 associado à variante visual do tile em `TilesetBuilder`, com `base_price`/`base_rent`/`construction_days_cost` próprios; `GameConfig.resolve_property_type_id` escolhe o modelo pela variante da célula e `GameConfig.get_house_prefabs()` lista as construções disponíveis. `PropertyManager.build_property`/`demolish_property` e as ações `GameManager.action_build_property`/`action_demolish_property` convertem terreno vazio ↔ casa (célula + imóvel + repintura via `MapManager.refresh_cell`). O custo de construção é 80% do valor de mercado do prefab no lote (`round(base_price × renda da chunk × (1 + bônus dos prédios especiais)) × GameConfig.construction_cost_pct`); a lista de modelos é exibida em ordem crescente de custo e as ações de vender/demolir/construir ficam no modal aberto pelo botão de engrenagem do painel do lote (`UIManager.open_property_modal`).
 - **Adicionar novos objetivos de desbloqueio**: edite `GameConfig.unlock_objectives` usando `UnlockObjectiveConfig`.
 - **Adicionar novos itens ao inventário**: use `InventoryManager.add_generic_item()` com uma nova `category`.
+- **Adicionar novos elementos, texturas, auras, espécies ou skills de pets**: crie um `.tres` na
+  pasta correspondente de `resources/pets/` (`elements/`, `textures/`, `auras/`, `species/`,
+  `skills/`) — `PetCatalog` os descobre sozinho e nenhum shader muda. Balanceamento em
+  `resources/pets/pet_balance.tres`. Guia completo: [`planos/artefatos/pets-guia.md`](planos/artefatos/pets-guia.md).
+- **Depurar pets em execução**: pressione **F9** para abrir o Debug Mode (preview ampliado,
+  edição de atributos, comparação de elementos, texturas, aura e exportação de `.tres`).
