@@ -6,7 +6,8 @@ extends RefCounted
 const DEFAULT_SAVE_PATH: String = "user://savegame.json"
 ## v2: preço/aluguel derivados de valor base fixo + fatores externos (renda da chunk e prédios especiais).
 ## v3: guarda o valor efetivamente pago (`purchase_price`) para a revenda com perda de 10% e taxas mensais.
-const SAVE_VERSION: int = 3
+## v4: guarda os pets do jogador (instâncias, seleção, elemento/textura/aura) e mantém saves v1-v3 válidos.
+const SAVE_VERSION: int = 4
 
 
 static func has_save_file(path: String = DEFAULT_SAVE_PATH) -> bool:
@@ -22,7 +23,8 @@ static func save_game(
 	unlock_manager: UnlockManager,
 	camera_controller: CameraController,
 	map_config: MapConfig,
-	path: String = DEFAULT_SAVE_PATH
+	path: String = DEFAULT_SAVE_PATH,
+	pet_manager: PetManager = null
 ) -> Dictionary:
 	var payload: Dictionary = {
 		"save_version": SAVE_VERSION,
@@ -41,6 +43,7 @@ static func save_game(
 		"properties": property_manager.serialize_properties(),
 		"inventory": inventory_manager.serialize_items(),
 		"unlocks": unlock_manager.to_dict(),
+		"pets": pet_manager.to_dict() if pet_manager != null else {"pets": [], "selected_pet_id": ""},
 		"camera": {
 			"x": camera_controller.position.x,
 			"y": camera_controller.position.y,

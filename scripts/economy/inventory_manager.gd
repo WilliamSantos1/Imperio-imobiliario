@@ -40,6 +40,46 @@ func sync_properties(owned_properties: Array[PropertyData]) -> void:
 	inventory_changed.emit()
 
 
+## Sincroniza os pets do jogador como itens da categoria "pet" (preserva propriedades e outras).
+func sync_pets(pets: Array[PetInstance], selected_pet_id: String = "") -> void:
+	var kept: Array[InventoryItemData] = []
+	for item in items:
+		if item.category != "pet":
+			kept.append(item)
+
+	var balance: PetBalanceConfig = PetCatalog.get_balance_config()
+	for pet in pets:
+		if pet == null:
+			continue
+		var entry: InventoryItemData = InventoryItemData.new()
+		entry.item_id = "inv_pet_%s" % pet.instance_id
+		entry.category = "pet"
+		entry.title = pet.get_display_name()
+		entry.subtitle = "%s · Nível %d · %s" % [
+			PetInstance.rarity_label(pet.rarity),
+			pet.level,
+			pet.element_id,
+		]
+		entry.reference_id = pet.instance_id
+		entry.quantity = 1
+		var stats: Dictionary = PetStatCalculator.calculate(pet, balance)
+		entry.metadata = {
+			"instance_id": pet.instance_id,
+			"rarity": int(pet.rarity),
+			"level": pet.level,
+			"potential": pet.potential,
+			"element_id": pet.element_id,
+			"texture_id": pet.texture_id,
+			"hp": int(stats.get("hp", 0)),
+			"damage": int(stats.get("damage", 0)),
+			"attack_speed": float(stats.get("attack_speed", 0.0)),
+			"selected": pet.instance_id == selected_pet_id,
+		}
+		kept.append(entry)
+	items = kept
+	inventory_changed.emit()
+
+
 func add_generic_item(item: InventoryItemData) -> void:
 	items.append(item)
 	inventory_changed.emit()
