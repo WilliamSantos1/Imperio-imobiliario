@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="PetTextureData" format=3]
+
+[ext_resource type="Script" path="res://scripts/pets/data/pet_texture.gd" id="1_tjuc7"]
+
+[resource]
+script = ExtResource("1_tjuc7")
+texture_id = "rochas"
+display_name = "Rochas"
+description = "Manchas irregulares de baixa frequência."
+pattern_style = 3

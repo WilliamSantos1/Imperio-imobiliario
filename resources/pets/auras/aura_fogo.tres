@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="PetAuraData" format=3]
+
+[ext_resource type="Script" path="res://scripts/pets/data/pet_aura.gd" id="1_o0eai"]
+
+[resource]
+script = ExtResource("1_o0eai")
+aura_id = "aura_fogo"
+display_name = "Aura de Fogo"
+style = 1
+color = Color(1, 0.45, 0.12, 1)
+intensity = 1.2
+size = 18.0

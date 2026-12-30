@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PetSkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/pets/data/pet_skill.gd" id="1_tojae"]
+
+[resource]
+script = ExtResource("1_tojae")
+skill_id = "skill_brasa"
+display_name = "Brasa"
+description = "Pequena labareda de exemplo (sem efeito em combate nesta etapa)."
+damage = 12
+element_id = "fogo"
+special_effects = {
+"burn_chance": 0.1
+}

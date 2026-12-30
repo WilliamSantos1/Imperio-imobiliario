@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PetElementData" format=3]
+
+[ext_resource type="Script" path="res://scripts/pets/data/pet_element.gd" id="1_ntk00"]
+
+[resource]
+script = ExtResource("1_ntk00")
+element_id = "natureza"
+display_name = "Natureza"
+description = "Paleta de folhas, musgo e verde claro."
+shadow_color = Color(0.06, 0.16, 0.08, 1)
+primary_color = Color(0.12, 0.34, 0.12, 1)
+secondary_color = Color(0.24, 0.52, 0.18, 1)
+accent_color = Color(0.48, 0.74, 0.28, 1)
+highlight_color = Color(0.84, 0.96, 0.62, 1)

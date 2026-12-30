@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PetElementData" format=3]
+
+[ext_resource type="Script" path="res://scripts/pets/data/pet_element.gd" id="1_skre1"]
+
+[resource]
+script = ExtResource("1_skre1")
+element_id = "eletrico"
+display_name = "Elétrico"
+description = "Paleta de dourado, amarelo e brilho quase branco."
+shadow_color = Color(0.2, 0.14, 0.03, 1)
+primary_color = Color(0.48, 0.34, 0.04, 1)
+secondary_color = Color(0.82, 0.62, 0.08, 1)
+accent_color = Color(0.98, 0.84, 0.2, 1)
+highlight_color = Color(1, 0.98, 0.76, 1)

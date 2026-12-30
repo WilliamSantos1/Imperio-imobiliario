@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PetData" format=3]
+
+[ext_resource type="Script" path="res://scripts/pets/data/pet_data.gd" id="1_wu685"]
+[ext_resource type="Script" path="res://scripts/pets/data/pet_skill.gd" id="2_3qby6"]
+[ext_resource type="Resource" path="res://resources/pets/skills/skill_brasa.tres" id="3_v71gn"]
+
+[resource]
+script = ExtResource("1_wu685")
+display_name = "Pet de Teste"
+description = "Espécie de exemplo com o sprite placeholder (teste.png)."
+skills = Array[ExtResource("2_3qby6")]([ExtResource("3_v71gn")])

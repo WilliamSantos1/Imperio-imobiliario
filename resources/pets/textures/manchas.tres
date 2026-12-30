@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="PetTextureData" format=3]
+
+[ext_resource type="Script" path="res://scripts/pets/data/pet_texture.gd" id="1_a86y1"]
+
+[resource]
+script = ExtResource("1_a86y1")
+texture_id = "manchas"
+display_name = "Manchas"
+description = "Pintas circulares espalhadas."
+pattern_style = 5

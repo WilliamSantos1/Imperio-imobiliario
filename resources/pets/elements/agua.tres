@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PetElementData" format=3]
+
+[ext_resource type="Script" path="res://scripts/pets/data/pet_element.gd" id="1_l0wwd"]
+
+[resource]
+script = ExtResource("1_l0wwd")
+element_id = "agua"
+display_name = "Água"
+description = "Paleta de azul profundo, ciano e branco espuma."
+shadow_color = Color(0.04, 0.1, 0.22, 1)
+primary_color = Color(0.08, 0.28, 0.52, 1)
+secondary_color = Color(0.1, 0.48, 0.72, 1)
+accent_color = Color(0.25, 0.72, 0.9, 1)
+highlight_color = Color(0.78, 0.96, 1, 1)

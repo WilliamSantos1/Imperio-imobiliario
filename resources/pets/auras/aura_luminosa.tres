@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="PetAuraData" format=3]
+
+[ext_resource type="Script" path="res://scripts/pets/data/pet_aura.gd" id="1_hoalp"]
+
+[resource]
+script = ExtResource("1_hoalp")
+aura_id = "aura_luminosa"
+display_name = "Aura Luminosa"
+color = Color(1, 0.88, 0.52, 1)

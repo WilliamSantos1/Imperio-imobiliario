@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="PetTextureData" format=3]
+
+[ext_resource type="Script" path="res://scripts/pets/data/pet_texture.gd" id="1_4rw5r"]
+
+[resource]
+script = ExtResource("1_4rw5r")
+texture_id = "pelagem"
+display_name = "Pelagem"
+description = "Fios direcionais com ruído orgânico."
+pattern_style = 1

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="PetTextureData" format=3]
+
+[ext_resource type="Script" path="res://scripts/pets/data/pet_texture.gd" id="1_jhlrt"]
+
+[resource]
+script = ExtResource("1_jhlrt")
+texture_id = "cristal"
+display_name = "Cristal"
+description = "Facetas poligonais com bordas claras."
+pattern_style = 2

@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="PetTextureData" format=3]
+
+[ext_resource type="Script" path="res://scripts/pets/data/pet_texture.gd" id="1_ok0op"]
+
+[resource]
+script = ExtResource("1_ok0op")
+texture_id = "escamas"
+display_name = "Escamas"
+description = "Malha de arcos sobrepostos."
