@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://scripts/core/game_manager.gd" id="1_gm"]
 [ext_resource type="Resource" path="res://resources/default_map_config.tres" id="2_map_cfg"]
@@ -12,6 +12,8 @@
 [ext_resource type="Script" path="res://scripts/time/time_manager.gd" id="10_time"]
 [ext_resource type="Script" path="res://scripts/progression/unlock_manager.gd" id="11_unlock"]
 [ext_resource type="Script" path="res://scripts/ui/ui_manager.gd" id="12_ui"]
+[ext_resource type="Script" path="res://scripts/pets/pet_manager.gd" id="13_pets"]
+[ext_resource type="PackedScene" path="res://scripts/pets/debug/pet_debug.tscn" id="14_pet_debug"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1_gm")
@@ -47,3 +49,8 @@ script = ExtResource("11_unlock")
 
 [node name="UIManager" type="CanvasLayer" parent="."]
 script = ExtResource("12_ui")
+
+[node name="PetManager" type="Node" parent="."]
+script = ExtResource("13_pets")
+
+[node name="PetDebug" parent="." instance=ExtResource("14_pet_debug")]

@@ -14,7 +14,9 @@ extends Node
 @onready var inventory_manager: InventoryManager = $InventoryManager
 @onready var time_manager: TimeManager = $TimeManager
 @onready var unlock_manager: UnlockManager = $UnlockManager
+@onready var pet_manager: PetManager = $PetManager
 @onready var ui_manager: UIManager = $UIManager
+@onready var pet_debug: PetDebug = $PetDebug
 
 var _last_selected_cell: CellData = null
 var _last_selected_prop: PropertyData = null
@@ -27,7 +29,9 @@ func _ready() -> void:
 
 	camera_controller.configure(game_config)
 	map_manager.setup(chunk_manager, property_manager, map_config.tile_size)
+	pet_manager.setup(inventory_manager)
 	ui_manager.setup(self)
+	pet_debug.setup(pet_manager)
 
 	# Inicia automaticamente uma nova partida (usuário pode carregar save pelo menu da UI)
 	start_new_game()
@@ -74,6 +78,7 @@ func start_new_game(explicit_seed: int = 0) -> void:
 	economy_manager.reset(game_config.starting_money)
 	time_manager.reset(game_config)
 	inventory_manager.clear()
+	pet_manager.reset()
 
 	chunk_manager.generate_new_world(map_config, explicit_seed)
 	unlock_manager.assign_missions_to_chunks(chunk_manager.chunks, chunk_manager.world_seed)
@@ -314,7 +319,9 @@ func action_save_game() -> void:
 		inventory_manager,
 		unlock_manager,
 		camera_controller,
-		map_config
+		map_config,
+		SaveManager.DEFAULT_SAVE_PATH,
+		pet_manager
 	)
 	if bool(res.get("ok", false)):
 		ui_manager.show_toast("Partida salva com sucesso!", HudTheme.TEXT_GREEN)
@@ -342,6 +349,8 @@ func action_load_game() -> void:
 	var saved_chunks: Array = data.get("chunks", [])
 	var saved_props: Array = data.get("properties", [])
 	var saved_inv: Array = data.get("inventory", [])
+	var saved_pets_raw: Variant = data.get("pets", {})
+	var saved_pets: Dictionary = saved_pets_raw if typeof(saved_pets_raw) == TYPE_DICTIONARY else {}
 	var saved_econ: Dictionary = data.get("economy", {})
 	var saved_time: Dictionary = data.get("time", {})
 	var saved_unlocks: Dictionary = data.get("unlocks", {})
@@ -358,6 +367,7 @@ func action_load_game() -> void:
 	unlock_manager.configure(game_config)
 	unlock_manager.from_dict(saved_unlocks)
 	inventory_manager.load_from_data(saved_inv)
+	pet_manager.from_dict(saved_pets)
 	inventory_manager.sync_properties(property_manager.get_owned_properties())
 
 	map_manager.setup(chunk_manager, property_manager, map_config.tile_size)

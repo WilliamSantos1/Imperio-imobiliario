@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="PetInstance" format=3]
+
+[ext_resource type="Script" path="res://scripts/pets/data/pet_aura.gd" id="1_m4lm6"]
+[ext_resource type="Script" path="res://scripts/pets/data/pet_data.gd" id="2_qpjry"]
+[ext_resource type="Script" path="res://scripts/pets/data/pet_skill.gd" id="3_too50"]
+[ext_resource type="Resource" path="res://resources/pets/skills/skill_brasa.tres" id="4_ehi4o"]
+[ext_resource type="Script" path="res://scripts/pets/data/pet_modifier.gd" id="5_8adym"]
+[ext_resource type="Script" path="res://scripts/pets/data/pet_instance.gd" id="6_ftoot"]
+
+[sub_resource type="Resource" id="Resource_id5v4"]
+script = ExtResource("1_m4lm6")
+aura_id = "aura_luminosa"
+display_name = "Aura Luminosa"
+color = Color(1, 0.88, 0.52, 1)
+intensity = 1.25
+size = 18.0
+
+[sub_resource type="Resource" id="Resource_g0bkq"]
+script = ExtResource("2_qpjry")
+display_name = "Pet de Teste"
+description = "Espécie de exemplo com o sprite placeholder (teste.png)."
+skills = Array[ExtResource("3_too50")]([ExtResource("4_ehi4o")])
+
+[resource]
+script = ExtResource("6_ftoot")
+instance_id = "pet_0001"
+name = "Lumi"
+data = SubResource("Resource_g0bkq")
+level = 12
+potential = 4
+rarity = 2
+element_id = "eletrico"
+texture_id = "cristal"
+texture_intensity = 0.55
+texture_scale = 1.3
+aura = SubResource("Resource_id5v4")
