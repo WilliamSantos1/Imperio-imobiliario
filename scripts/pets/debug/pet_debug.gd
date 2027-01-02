@@ -46,6 +46,37 @@ var _aura_size_value: Label = null
 var _save_path_edit: LineEdit = null
 var _status_label: Label = null
 
+# Imagens do pet (camadas sobrepostas)
+var _image_option: OptionButton = null
+var _image_path_edit: LineEdit = null
+var _image_base_check: CheckBox = null
+var _image_tint_color: ColorPickerButton = null
+var _image_tint_amount_slider: HSlider = null
+var _image_tint_amount_value: Label = null
+var _image_labels: Array[String] = []
+
+# Cores (paleta do pet e paleta de cada elemento)
+var _custom_palette_check: CheckBox = null
+var _pet_color_buttons: Array[ColorPickerButton] = []
+var _pet_strength_slider: HSlider = null
+var _pet_strength_value: Label = null
+var _element_edit_option: OptionButton = null
+var _element_restore_btn: Button = null
+var _element_color_buttons: Array[ColorPickerButton] = []
+var _element_strength_slider: HSlider = null
+var _element_strength_value: Label = null
+var _element_edit_ids: Array[String] = []
+
+# Elementos disponíveis por pet
+var _all_elements_check: CheckBox = null
+var _element_enable_row: HBoxContainer = null
+var _element_enable_checks: Array = []
+
+# Abrir .tres existente
+var _open_option: OptionButton = null
+var _open_path_edit: LineEdit = null
+var _open_paths: Array[String] = []
+
 var _element_ids: Array[String] = []
 var _texture_ids: Array[String] = []
 var _aura_preset_ids: Array[String] = []
@@ -135,11 +166,15 @@ func save_current_pet(path_override: String = "") -> Dictionary:
 	var target_path: String = path_override.strip_edges()
 	if target_path.is_empty() and _save_path_edit != null:
 		target_path = _save_path_edit.text.strip_edges()
-	var result: Dictionary = PetCatalog.save_pet_resource(_working_pet, target_path)
+	var result: Dictionary = PetCatalog.save_pet_autocontained(_working_pet, target_path)
 	if result.get("ok", false):
 		if _save_path_edit != null and path_override.strip_edges().is_empty():
 			_save_path_edit.text = String(result.get("path", target_path))
-		_set_status("Pet salvo em %s" % String(result.get("path", target_path)), HudTheme.TEXT_GREEN)
+		_rebuild_open_file_options()
+		_set_status(
+			"Pet salvo autocontido em %s (imagens, cores e elementos embutidos)" % String(result.get("path", target_path)),
+			HudTheme.TEXT_GREEN
+		)
 	else:
 		_set_status(String(result.get("error", "Erro ao salvar.")), HudTheme.TEXT_RED)
 	return result
@@ -360,6 +395,142 @@ func _build_right_column(parent: HBoxContainer) -> void:
 	_aura_size_value = aura_size_row[1]
 	_aura_size_slider.value_changed.connect(_on_aura_size_changed)
 
+	# --- Imagens do pet ---
+	right.add_child(HudTheme.make_label("IMAGENS DO PET (camadas sobrepostas)", 12, HudTheme.TEXT_GOLD))
+	var image_row: HBoxContainer = HBoxContainer.new()
+	image_row.add_theme_constant_override("separation", 6)
+	right.add_child(image_row)
+	_image_option = OptionButton.new()
+	_image_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_image_option.item_selected.connect(_on_image_selected)
+	image_row.add_child(_image_option)
+	image_row.add_child(_make_small_button("+", _on_image_add_pressed, "Adicionar imagem"))
+	image_row.add_child(_make_small_button("−", _on_image_remove_pressed, "Remover imagem"))
+	image_row.add_child(_make_small_button("▲", _on_image_move_up_pressed, "Subir camada"))
+	image_row.add_child(_make_small_button("▼", _on_image_move_down_pressed, "Descer camada"))
+
+	var image_grid: GridContainer = GridContainer.new()
+	image_grid.columns = 2
+	image_grid.add_theme_constant_override("h_separation", 10)
+	image_grid.add_theme_constant_override("v_separation", 4)
+	right.add_child(image_grid)
+
+	var image_path_row: HBoxContainer = HBoxContainer.new()
+	image_path_row.add_theme_constant_override("separation", 6)
+	_image_path_edit = LineEdit.new()
+	_image_path_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_image_path_edit.placeholder_text = "res://sprites/... .png"
+	_image_path_edit.text_submitted.connect(func(_t: String) -> void: _on_image_path_apply_pressed())
+	image_path_row.add_child(_image_path_edit)
+	var image_path_btn: Button = Button.new()
+	image_path_btn.text = "Usar"
+	HudTheme.style_button(image_path_btn)
+	image_path_btn.pressed.connect(_on_image_path_apply_pressed)
+	image_path_row.add_child(image_path_btn)
+	_add_grid_row(image_grid, "Arquivo", image_path_row)
+
+	_image_base_check = CheckBox.new()
+	_image_base_check.text = "Usar esta imagem como base da aura"
+	_image_base_check.toggled.connect(_on_image_base_toggled)
+	_add_grid_row(image_grid, "Base da aura", _image_base_check)
+
+	_image_tint_color = ColorPickerButton.new()
+	_image_tint_color.custom_minimum_size = Vector2(70, 26)
+	_image_tint_color.color = Color(1, 1, 1, 1)
+	_image_tint_color.color_changed.connect(_on_image_tint_color_changed)
+	_add_grid_row(image_grid, "Cor da imagem", _image_tint_color)
+
+	var image_tint_row: Array = _make_slider_row(image_grid, "Força da cor", 0.0, 1.0, 0.01)
+	_image_tint_amount_slider = image_tint_row[0]
+	_image_tint_amount_value = image_tint_row[1]
+	_image_tint_amount_slider.value_changed.connect(_on_image_tint_amount_changed)
+
+	# --- Cores ---
+	right.add_child(HudTheme.make_label("CORES", 12, HudTheme.TEXT_GOLD))
+	_custom_palette_check = CheckBox.new()
+	_custom_palette_check.text = "Cor própria do pet (sobrepõe a cor do elemento)"
+	_custom_palette_check.toggled.connect(_on_custom_palette_toggled)
+	right.add_child(_custom_palette_check)
+
+	right.add_child(HudTheme.make_label("Paleta do pet (5 tons)", 11, HudTheme.TEXT_MUTED))
+	_pet_color_buttons = _build_color_row(right, _on_pet_color_changed)
+	var pet_strength_box: GridContainer = GridContainer.new()
+	pet_strength_box.columns = 2
+	pet_strength_box.add_theme_constant_override("h_separation", 10)
+	pet_strength_box.add_theme_constant_override("v_separation", 4)
+	right.add_child(pet_strength_box)
+	var pet_strength_row: Array = _make_slider_row(pet_strength_box, "Força da paleta", 0.0, 1.0, 0.01)
+	_pet_strength_slider = pet_strength_row[0]
+	_pet_strength_value = pet_strength_row[1]
+	_pet_strength_slider.value_changed.connect(_on_pet_strength_changed)
+
+	right.add_child(HudTheme.make_label("Editar elemento (paleta base)", 11, HudTheme.TEXT_GOLD))
+	var element_edit_row: HBoxContainer = HBoxContainer.new()
+	element_edit_row.add_theme_constant_override("separation", 6)
+	right.add_child(element_edit_row)
+	_element_edit_option = OptionButton.new()
+	_element_edit_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_element_edit_option.item_selected.connect(_on_element_edit_selected)
+	element_edit_row.add_child(_element_edit_option)
+	_element_restore_btn = Button.new()
+	_element_restore_btn.text = "Restaurar do catálogo"
+	HudTheme.style_button(_element_restore_btn)
+	_element_restore_btn.pressed.connect(_on_element_restore_pressed)
+	element_edit_row.add_child(_element_restore_btn)
+
+	_element_color_buttons = _build_color_row(right, _on_element_color_changed)
+	var element_strength_box: GridContainer = GridContainer.new()
+	element_strength_box.columns = 2
+	element_strength_box.add_theme_constant_override("h_separation", 10)
+	element_strength_box.add_theme_constant_override("v_separation", 4)
+	right.add_child(element_strength_box)
+	var element_strength_row: Array = _make_slider_row(element_strength_box, "Força da paleta", 0.0, 1.0, 0.01)
+	_element_strength_slider = element_strength_row[0]
+	_element_strength_value = element_strength_row[1]
+	_element_strength_slider.value_changed.connect(_on_element_strength_changed)
+
+	# --- Elementos disponíveis por pet ---
+	right.add_child(HudTheme.make_label("ELEMENTOS DISPONÍVEIS", 12, HudTheme.TEXT_GOLD))
+	_all_elements_check = CheckBox.new()
+	_all_elements_check.text = "Todos os elementos"
+	_all_elements_check.toggled.connect(_on_all_elements_toggled)
+	right.add_child(_all_elements_check)
+	_element_enable_row = HBoxContainer.new()
+	_element_enable_row.add_theme_constant_override("separation", 8)
+	right.add_child(_element_enable_row)
+	right.add_child(HudTheme.make_label(
+		"Lista vazia = todos disponíveis. O seletor de elemento e a comparação seguem esta lista.",
+		10, HudTheme.TEXT_MUTED, true
+	))
+
+	# --- Abrir .tres existente ---
+	right.add_child(HudTheme.make_label("ABRIR ARQUIVO .TRES", 12, HudTheme.TEXT_GOLD))
+	var open_row: HBoxContainer = HBoxContainer.new()
+	open_row.add_theme_constant_override("separation", 6)
+	right.add_child(open_row)
+	_open_option = OptionButton.new()
+	_open_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	open_row.add_child(_open_option)
+	var open_btn: Button = Button.new()
+	open_btn.text = "Abrir"
+	HudTheme.style_button(open_btn, HudTheme.BTN_PRIMARY_BG, HudTheme.BTN_PRIMARY_HOVER, Color(0.08, 0.09, 0.11), 12, HudTheme.BORDER_ACCENT)
+	open_btn.pressed.connect(_on_open_file_pressed)
+	open_row.add_child(open_btn)
+
+	var open_path_row: HBoxContainer = HBoxContainer.new()
+	open_path_row.add_theme_constant_override("separation", 6)
+	right.add_child(open_path_row)
+	_open_path_edit = LineEdit.new()
+	_open_path_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_open_path_edit.placeholder_text = "res://resources/pets/saved/meu_pet.tres"
+	_open_path_edit.text_submitted.connect(func(_t: String) -> void: _on_open_path_pressed())
+	open_path_row.add_child(_open_path_edit)
+	var open_path_btn: Button = Button.new()
+	open_path_btn.text = "Abrir caminho"
+	HudTheme.style_button(open_path_btn)
+	open_path_btn.pressed.connect(_on_open_path_pressed)
+	open_path_row.add_child(open_path_btn)
+
 	# --- Salvar/exportar ---
 	right.add_child(HudTheme.make_label("SALVAR / EXPORTAR", 12, HudTheme.TEXT_GOLD))
 	var save_row: HBoxContainer = HBoxContainer.new()
@@ -371,7 +542,7 @@ func _build_right_column(parent: HBoxContainer) -> void:
 	_save_path_edit.text_changed.connect(func(_t: String) -> void: pass)
 	save_row.add_child(_save_path_edit)
 	var save_btn: Button = Button.new()
-	save_btn.text = "Salvar .tres"
+	save_btn.text = "Salvar .tres autocontido"
 	HudTheme.style_button(save_btn, HudTheme.BTN_PRIMARY_BG, HudTheme.BTN_PRIMARY_HOVER, Color(0.08, 0.09, 0.11), 12, HudTheme.BORDER_ACCENT)
 	save_btn.pressed.connect(_on_save_pressed)
 	save_row.add_child(save_btn)
@@ -431,16 +602,40 @@ func _make_slider_row(grid: GridContainer, label_text: String, min_value: float,
 	return [slider, value_label]
 
 
-func _populate_catalog_options() -> void:
-	_element_ids.clear()
-	_element_option.clear()
-	for element in PetCatalog.get_elements():
-		_element_ids.append(element.element_id)
-		_element_option.add_item(element.display_name)
-	if _element_option.item_count == 0:
-		_element_ids.append("fogo")
-		_element_option.add_item("Fogo")
+func _make_small_button(text: String, handler: Callable, tooltip: String = "") -> Button:
+	var button: Button = Button.new()
+	button.text = text
+	button.tooltip_text = tooltip
+	button.custom_minimum_size = Vector2(30, 26)
+	HudTheme.style_button(button)
+	button.pressed.connect(handler)
+	return button
 
+
+## Linha com 5 seletores de cor (Sombra → Realce) e rótulo embaixo de cada um.
+func _build_color_row(parent: Node, handler: Callable) -> Array[ColorPickerButton]:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 4)
+	var names: Array[String] = ["Sombra", "Base", "Secun.", "Dest.", "Realce"]
+	var buttons: Array[ColorPickerButton] = []
+	for index in range(5):
+		var wrap: VBoxContainer = VBoxContainer.new()
+		wrap.add_theme_constant_override("separation", 1)
+		var button: ColorPickerButton = ColorPickerButton.new()
+		button.custom_minimum_size = Vector2(48, 26)
+		button.color = Color(1, 1, 1, 1)
+		button.color_changed.connect(handler.bind(index))
+		wrap.add_child(button)
+		var label: Label = HudTheme.make_label(names[index], 8, HudTheme.TEXT_MUTED)
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		wrap.add_child(label)
+		row.add_child(wrap)
+		buttons.append(button)
+	parent.add_child(row)
+	return buttons
+
+
+func _populate_catalog_options() -> void:
 	_texture_ids.clear()
 	_texture_option.clear()
 	_texture_ids.append("")
@@ -456,6 +651,64 @@ func _populate_catalog_options() -> void:
 	for aura in PetCatalog.get_auras():
 		_aura_preset_ids.append(aura.aura_id)
 		_aura_preset_option.add_item(aura.display_name)
+
+	_element_edit_ids.clear()
+	_element_edit_option.clear()
+	for element in PetCatalog.get_elements():
+		_element_edit_ids.append(element.element_id)
+		_element_edit_option.add_item(element.display_name)
+	if _element_edit_option.item_count > 0:
+		_element_edit_option.select(0)
+
+	_rebuild_element_selector()
+	_rebuild_element_enable_checks()
+	_rebuild_open_file_options()
+
+
+## Preenche o seletor de elemento apenas com os elementos habilitados neste pet.
+func _rebuild_element_selector() -> void:
+	if _element_option == null:
+		return
+	var previous: String = _working_pet.element_id if _working_pet != null else ""
+	_element_ids.clear()
+	_element_option.clear()
+	for element in PetCatalog.get_elements():
+		if _working_pet != null and _working_pet.data != null:
+			if not _working_pet.data.is_element_available(element.element_id):
+				continue
+		_element_ids.append(element.element_id)
+		_element_option.add_item(element.display_name)
+	if _element_ids.is_empty():
+		_element_ids.append("fogo")
+		_element_option.add_item("Fogo")
+	var idx: int = _element_ids.find(previous)
+	_element_option.select(idx if idx >= 0 else 0)
+
+
+func _rebuild_element_enable_checks() -> void:
+	if _element_enable_row == null:
+		return
+	for child in _element_enable_row.get_children():
+		_element_enable_row.remove_child(child)
+		child.queue_free()
+	_element_enable_checks.clear()
+	for element in PetCatalog.get_elements():
+		var check: CheckBox = CheckBox.new()
+		check.text = element.display_name
+		check.button_pressed = true
+		check.toggled.connect(_on_element_enabled_toggled.bind(element.element_id))
+		_element_enable_row.add_child(check)
+		_element_enable_checks.append({"id": element.element_id, "check": check})
+
+
+func _rebuild_open_file_options() -> void:
+	if _open_option == null:
+		return
+	_open_option.clear()
+	_open_paths.clear()
+	for entry in PetCatalog.list_pet_files():
+		_open_option.add_item(String(entry.get("label", entry.get("path", "?"))))
+		_open_paths.append(String(entry.get("path", "")))
 
 
 # --- Sincronização e preview ---
@@ -524,6 +777,11 @@ func _sync_controls_from_pet() -> void:
 		_aura_size_slider.value = 14.0
 	_update_aura_value_labels()
 
+	_rebuild_element_selector()
+	_sync_image_controls()
+	_sync_color_controls()
+	_sync_element_enable_checks()
+
 	var default_path: String = _make_default_save_path()
 	if _save_path_edit.text.strip_edges().is_empty() or _save_path_edit.text == _last_default_save_path:
 		_save_path_edit.text = default_path
@@ -544,9 +802,33 @@ func _make_default_save_path() -> String:
 func _refresh_all() -> void:
 	if _working_pet == null or _root == null:
 		return
-	_preview.apply_pet(_working_pet)
+	_apply_pet_to_visual(_preview, _working_pet.get_element(_working_pet.element_id))
 	_update_compare_previews()
 	_update_info_labels()
+	_sync_image_controls()
+
+
+## Aplica imagens, cores, textura e aura do pet em edição num preview qualquer.
+func _apply_pet_to_visual(visual: PetVisual, element: PetElementData) -> void:
+	if visual == null or _working_pet == null:
+		return
+	var images: Array = []
+	var base_index: int = 0
+	if _working_pet.data != null:
+		images = _working_pet.data.images
+		base_index = _working_pet.data.base_image_index
+	visual.set_image_layers(images, base_index)
+	if images.is_empty():
+		visual.set_sprite_texture(_working_pet.get_sprite_texture())
+	visual.set_element(element)
+	visual.set_custom_palette(_working_pet.custom_palette if _working_pet.use_custom_palette else null)
+	var tex_data: PetTextureData = _working_pet.get_texture_data(_working_pet.texture_id)
+	visual.set_texture_layer(
+		tex_data,
+		_working_pet.texture_intensity if tex_data != null else 0.0,
+		_working_pet.texture_scale
+	)
+	visual.set_aura_config(_working_pet.aura)
 
 
 func _update_info_labels() -> void:
@@ -590,6 +872,9 @@ func _rebuild_element_comparison() -> void:
 		child.queue_free()
 	_compare_items.clear()
 	for element in PetCatalog.get_elements():
+		if _working_pet != null and _working_pet.data != null:
+			if not _working_pet.data.is_element_available(element.element_id):
+				continue
 		var box: VBoxContainer = VBoxContainer.new()
 		box.custom_minimum_size = Vector2(72, 0)
 		box.add_theme_constant_override("separation", 2)
@@ -607,19 +892,11 @@ func _rebuild_element_comparison() -> void:
 func _update_compare_previews() -> void:
 	if _working_pet == null:
 		return
-	var tex_data: PetTextureData = PetCatalog.get_texture(_working_pet.texture_id)
 	for item in _compare_items:
 		var visual: PetVisual = item["visual"]
 		var element: PetElementData = item["element"]
 		var lbl: Label = item["label"]
-		visual.set_sprite_texture(_working_pet.get_sprite_texture())
-		visual.set_element(element)
-		visual.set_texture_layer(
-			tex_data,
-			_working_pet.texture_intensity if tex_data != null else 0.0,
-			_working_pet.texture_scale
-		)
-		visual.set_aura_config(_working_pet.aura)
+		_apply_pet_to_visual(visual, element)
 		lbl.add_theme_color_override(
 			"font_color",
 			HudTheme.TEXT_GOLD if element.element_id == _working_pet.element_id else HudTheme.TEXT_MUTED
@@ -645,6 +922,157 @@ func _set_status(message: String, color: Color) -> void:
 		return
 	_status_label.text = message
 	_status_label.add_theme_color_override("font_color", color)
+
+
+# --- Sincronização das novas seções ---
+
+func _get_working_images() -> Array:
+	if _working_pet == null or _working_pet.data == null:
+		return []
+	return _working_pet.data.images
+
+
+func _get_selected_image() -> PetImageData:
+	var images: Array = _get_working_images()
+	if _image_option == null:
+		return null
+	var index: int = _image_option.selected
+	if index < 0 or index >= images.size():
+		return null
+	return images[index]
+
+
+func _current_element_edit_id() -> String:
+	if _element_edit_option == null or _element_edit_option.selected < 0:
+		return ""
+	var index: int = _element_edit_option.selected
+	if index < 0 or index >= _element_edit_ids.size():
+		return ""
+	return _element_edit_ids[index]
+
+
+func _sync_image_controls() -> void:
+	if _root == null or _image_option == null:
+		return
+	var previous_syncing: bool = _syncing
+	_syncing = true
+
+	var images: Array = _get_working_images()
+	var labels: Array[String] = []
+	for index in range(images.size()):
+		var image: PetImageData = images[index]
+		if image == null:
+			labels.append("%d. (vazia)" % (index + 1))
+			continue
+		var file_name: String = image.get_file_name()
+		labels.append("%d. %s" % [index + 1, file_name if not file_name.is_empty() else "imagem"])
+
+	var changed: bool = labels.size() != _image_labels.size()
+	if not changed:
+		for index in range(labels.size()):
+			if labels[index] != _image_labels[index]:
+				changed = true
+				break
+	if changed:
+		var selected: int = _image_option.selected
+		_image_option.clear()
+		_image_labels = labels
+		for label in labels:
+			_image_option.add_item(label)
+		if _image_labels.is_empty():
+			_image_option.add_item("(sem imagem)")
+		if selected < 0 or selected >= _image_labels.size():
+			selected = 0
+		_image_option.select(selected)
+	if _image_option.selected < 0 and _image_option.item_count > 0:
+		_image_option.select(0)
+
+	var image: PetImageData = _get_selected_image()
+	var selected_index: int = _image_option.selected
+	if image != null:
+		_image_path_edit.text = image.image_path
+		_image_tint_color.color = image.tint_color
+		_image_tint_amount_slider.value = image.tint_amount
+	else:
+		_image_path_edit.text = ""
+		_image_tint_color.color = Color(1, 1, 1, 1)
+		_image_tint_amount_slider.value = 0.0
+	var base_index: int = -1
+	if _working_pet != null and _working_pet.data != null:
+		base_index = _working_pet.data.base_image_index
+	_image_base_check.button_pressed = image != null and selected_index == base_index
+	_image_base_check.disabled = image == null
+	_update_image_value_label()
+
+	_syncing = previous_syncing
+
+
+func _sync_color_controls() -> void:
+	if _root == null or _working_pet == null:
+		return
+	var previous_syncing: bool = _syncing
+	_syncing = true
+
+	_custom_palette_check.button_pressed = _working_pet.use_custom_palette
+	var pet_palette: PetPaletteData = null
+	if _working_pet.use_custom_palette and _working_pet.custom_palette != null:
+		pet_palette = _working_pet.custom_palette
+	else:
+		pet_palette = _working_pet.get_element(_working_pet.element_id)
+	if pet_palette != null:
+		for index in range(_pet_color_buttons.size()):
+			_pet_color_buttons[index].color = pet_palette.get_color(index)
+		_pet_strength_slider.value = pet_palette.palette_strength
+	_update_pet_strength_label()
+
+	var edit_id: String = _current_element_edit_id()
+	var element: PetElementData = _working_pet.get_embedded_element(edit_id)
+	var from_catalog: bool = element == null
+	if from_catalog:
+		element = PetCatalog.get_element(edit_id)
+	if element != null:
+		for index in range(_element_color_buttons.size()):
+			_element_color_buttons[index].color = element.get_color(index)
+		_element_strength_slider.value = element.palette_strength
+	_element_restore_btn.disabled = from_catalog or edit_id.is_empty()
+	_update_element_strength_label()
+
+	_syncing = previous_syncing
+
+
+func _sync_element_enable_checks() -> void:
+	if _root == null or _element_enable_row == null:
+		return
+	var previous_syncing: bool = _syncing
+	_syncing = true
+
+	var all_enabled: bool = _working_pet == null or _working_pet.data == null \
+		or _working_pet.data.is_all_elements_available()
+	_all_elements_check.button_pressed = all_enabled
+	for item in _element_enable_checks:
+		var element_id: String = item["id"]
+		var check: CheckBox = item["check"]
+		if all_enabled:
+			check.button_pressed = true
+		elif _working_pet != null and _working_pet.data != null:
+			check.button_pressed = element_id in _working_pet.data.available_element_ids
+
+	_syncing = previous_syncing
+
+
+func _update_image_value_label() -> void:
+	if _image_tint_amount_value != null and _image_tint_amount_slider != null:
+		_image_tint_amount_value.text = "%.2f" % _image_tint_amount_slider.value
+
+
+func _update_pet_strength_label() -> void:
+	if _pet_strength_value != null and _pet_strength_slider != null:
+		_pet_strength_value.text = "%.2f" % _pet_strength_slider.value
+
+
+func _update_element_strength_label() -> void:
+	if _element_strength_value != null and _element_strength_slider != null:
+		_element_strength_value.text = "%.2f" % _element_strength_slider.value
 
 
 # --- Handlers de edição ao vivo ---
@@ -818,6 +1246,323 @@ func _on_aura_size_changed(value: float) -> void:
 
 func _on_save_pressed() -> void:
 	save_current_pet()
+
+
+# --- Handlers: imagens ---
+
+func _on_image_selected(_index: int) -> void:
+	if _syncing:
+		return
+	_sync_image_controls()
+
+
+func _on_image_add_pressed() -> void:
+	if _syncing or _working_pet == null:
+		return
+	if _working_pet.data == null:
+		_working_pet.data = PetData.new()
+	var data: PetData = _working_pet.data
+	var image: PetImageData = PetImageData.new()
+	image.image_id = "img_%d" % (data.images.size() + 1)
+	image.label = "Camada %d" % (data.images.size() + 1)
+	image.image_path = PetImageData.PLACEHOLDER_PATH
+	data.images.append(image)
+	if data.base_image_index < 0:
+		data.base_image_index = data.images.size() - 1
+	_set_status("Camada adicionada. Escolha o PNG no campo Arquivo.", HudTheme.TEXT_GOLD)
+	_refresh_all()
+
+
+func _on_image_remove_pressed() -> void:
+	if _syncing or _working_pet == null or _working_pet.data == null:
+		return
+	var data: PetData = _working_pet.data
+	if data.images.size() <= 1:
+		_set_status("O pet precisa de ao menos uma imagem.", HudTheme.TEXT_GOLD)
+		return
+	var index: int = _image_option.selected
+	if index < 0 or index >= data.images.size():
+		return
+	data.images.remove_at(index)
+	if data.images.is_empty():
+		data.base_image_index = -1
+	elif data.base_image_index == index:
+		data.base_image_index = 0
+	elif data.base_image_index > index:
+		data.base_image_index -= 1
+	_set_status("Camada removida.", HudTheme.TEXT_GOLD)
+	_refresh_all()
+
+
+func _on_image_move_up_pressed() -> void:
+	_move_image(-1)
+
+
+func _on_image_move_down_pressed() -> void:
+	_move_image(1)
+
+
+func _move_image(step: int) -> void:
+	if _syncing or _working_pet == null or _working_pet.data == null or _image_option == null:
+		return
+	var data: PetData = _working_pet.data
+	var index: int = _image_option.selected
+	var target: int = index + step
+	if index < 0 or index >= data.images.size() or target < 0 or target >= data.images.size():
+		return
+	var moved: PetImageData = data.images[index]
+	data.images[index] = data.images[target]
+	data.images[target] = moved
+	if data.base_image_index == index:
+		data.base_image_index = target
+	elif data.base_image_index == target:
+		data.base_image_index = index
+	_image_option.select(target)
+	_refresh_all()
+
+
+func _on_image_path_apply_pressed() -> void:
+	if _syncing or _working_pet == null:
+		return
+	var image: PetImageData = _get_selected_image()
+	if image == null:
+		_set_status("Selecione uma camada primeiro.", HudTheme.TEXT_GOLD)
+		return
+	var path: String = _image_path_edit.text.strip_edges()
+	if path.is_empty():
+		_set_status("Caminho de imagem vazio.", HudTheme.TEXT_RED)
+		return
+	image.image_path = path
+	image.invalidate_cache()
+	if not ResourceLoader.exists(path):
+		_set_status("Arquivo não encontrado: %s (a camada fica com o placeholder)." % path, HudTheme.TEXT_RED)
+	else:
+		_set_status("Imagem %s aplicada na camada." % path.get_file(), HudTheme.TEXT_GREEN)
+	_refresh_all()
+
+
+func _on_image_base_toggled(pressed: bool) -> void:
+	if _syncing or _working_pet == null or _working_pet.data == null or _image_option == null:
+		return
+	var index: int = _image_option.selected
+	if index < 0 or index >= _working_pet.data.images.size():
+		return
+	_working_pet.data.base_image_index = index if pressed else -1
+	_refresh_all()
+
+
+func _on_image_tint_color_changed(color: Color) -> void:
+	if _syncing or _working_pet == null:
+		return
+	var image: PetImageData = _get_selected_image()
+	if image == null:
+		return
+	image.tint_color = color
+	_refresh_all()
+
+
+func _on_image_tint_amount_changed(value: float) -> void:
+	_update_image_value_label()
+	if _syncing or _working_pet == null:
+		return
+	var image: PetImageData = _get_selected_image()
+	if image == null:
+		return
+	image.tint_amount = clampf(value, 0.0, 1.0)
+	_refresh_all()
+
+
+# --- Handlers: cores ---
+
+func _on_custom_palette_toggled(pressed: bool) -> void:
+	if _syncing or _working_pet == null:
+		return
+	_working_pet.use_custom_palette = pressed
+	if pressed and _working_pet.custom_palette == null:
+		_seed_custom_palette_from_element()
+	_refresh_all()
+
+
+func _seed_custom_palette_from_element() -> void:
+	if _working_pet == null:
+		return
+	var palette: PetPaletteData = _working_pet.ensure_own_palette()
+	var element: PetElementData = _working_pet.get_element(_working_pet.element_id)
+	if element != null:
+		palette.copy_from_element(element)
+
+
+func _on_pet_color_changed(color: Color, index: int) -> void:
+	if _syncing or _working_pet == null:
+		return
+	if not _working_pet.use_custom_palette:
+		_working_pet.use_custom_palette = true
+		if _working_pet.custom_palette == null:
+			_seed_custom_palette_from_element()
+		_custom_palette_check.set_pressed_no_signal(true)
+	_working_pet.ensure_own_palette().set_color(index, color)
+	_refresh_all()
+
+
+func _on_pet_strength_changed(value: float) -> void:
+	_update_pet_strength_label()
+	if _syncing or _working_pet == null:
+		return
+	if not _working_pet.use_custom_palette:
+		_working_pet.use_custom_palette = true
+		if _working_pet.custom_palette == null:
+			_seed_custom_palette_from_element()
+		_custom_palette_check.set_pressed_no_signal(true)
+	_working_pet.ensure_own_palette().palette_strength = clampf(value, 0.0, 1.0)
+	_refresh_all()
+
+
+func _on_element_edit_selected(_index: int) -> void:
+	if _syncing:
+		return
+	_sync_color_controls()
+
+
+func _on_element_restore_pressed() -> void:
+	if _syncing or _working_pet == null:
+		return
+	var element_id: String = _current_element_edit_id()
+	if element_id.is_empty():
+		return
+	for index in range(_working_pet.elements.size()):
+		var embedded: PetElementData = _working_pet.elements[index]
+		if embedded != null and embedded.element_id == element_id:
+			_working_pet.elements.remove_at(index)
+			break
+	_sync_color_controls()
+	_refresh_all()
+	_set_status("Paleta de %s restaurada do catálogo." % element_id, HudTheme.TEXT_GOLD)
+
+
+func _on_element_color_changed(color: Color, index: int) -> void:
+	if _syncing or _working_pet == null:
+		return
+	var element: PetElementData = _ensure_editable_element()
+	if element == null:
+		return
+	element.set_color(index, color)
+	_element_restore_btn.disabled = false
+	_refresh_all()
+
+
+func _on_element_strength_changed(value: float) -> void:
+	_update_element_strength_label()
+	if _syncing or _working_pet == null:
+		return
+	var element: PetElementData = _ensure_editable_element()
+	if element == null:
+		return
+	element.palette_strength = clampf(value, 0.0, 1.0)
+	_element_restore_btn.disabled = false
+	_refresh_all()
+
+
+## Garante uma cópia própria do elemento em edição (nunca edita o catálogo).
+func _ensure_editable_element() -> PetElementData:
+	var element_id: String = _current_element_edit_id()
+	if element_id.is_empty():
+		return null
+	var embedded: PetElementData = _working_pet.get_embedded_element(element_id)
+	if embedded != null:
+		return embedded
+	var source: PetElementData = PetCatalog.get_element(element_id)
+	if source == null:
+		return null
+	var copy: PetElementData = source.duplicate(true) as PetElementData
+	_working_pet.set_embedded_element(copy)
+	return copy
+
+
+# --- Handlers: elementos disponíveis ---
+
+func _on_all_elements_toggled(pressed: bool) -> void:
+	if _syncing or _working_pet == null:
+		return
+	if _working_pet.data == null:
+		_working_pet.data = PetData.new()
+	if pressed:
+		_working_pet.data.set_all_elements_available()
+	else:
+		var full: Array[String] = []
+		for element in PetCatalog.get_elements():
+			full.append(element.element_id)
+		_working_pet.data.available_element_ids = full
+	_apply_element_restriction()
+
+
+func _on_element_enabled_toggled(pressed: bool, element_id: String) -> void:
+	if _syncing or _working_pet == null:
+		return
+	if _working_pet.data == null:
+		_working_pet.data = PetData.new()
+	var data: PetData = _working_pet.data
+	if data.is_all_elements_available():
+		var full: Array[String] = []
+		for element in PetCatalog.get_elements():
+			full.append(element.element_id)
+		data.available_element_ids = full
+	if pressed:
+		if not (element_id in data.available_element_ids):
+			data.available_element_ids.append(element_id)
+	else:
+		if data.available_element_ids.size() <= 1:
+			_set_status("O pet precisa de ao menos um elemento.", HudTheme.TEXT_GOLD)
+			_sync_element_enable_checks()
+			return
+		data.available_element_ids.erase(element_id)
+	_apply_element_restriction()
+
+
+func _apply_element_restriction() -> void:
+	if _working_pet == null or _working_pet.data == null:
+		return
+	var data: PetData = _working_pet.data
+	if not data.is_element_available(_working_pet.element_id):
+		var replacement: String = data.default_element_id
+		if not data.is_element_available(replacement) and not data.available_element_ids.is_empty():
+			replacement = data.available_element_ids[0]
+		if not data.is_element_available(replacement):
+			replacement = "fogo"
+		_working_pet.element_id = replacement
+	_rebuild_element_selector()
+	_rebuild_element_comparison()
+	_sync_element_enable_checks()
+	_sync_controls_from_pet()
+	_refresh_all()
+
+
+# --- Handlers: abrir .tres ---
+
+func _on_open_file_pressed() -> void:
+	if _open_option == null or _open_paths.is_empty() or _open_option.selected < 0:
+		_rebuild_open_file_options()
+		if _open_paths.is_empty():
+			_set_status("Nenhum .tres de pet encontrado em species/ ou saved/.", HudTheme.TEXT_RED)
+			return
+		_open_option.select(0)
+	_open_path_edit.text = _open_paths[_open_option.selected]
+	_on_open_path_pressed()
+
+
+func _on_open_path_pressed() -> void:
+	if _open_path_edit == null:
+		return
+	var path: String = _open_path_edit.text.strip_edges()
+	var result: Dictionary = PetCatalog.load_pet_file(path)
+	if not bool(result.get("ok", false)):
+		_set_status(String(result.get("error", "Falha ao abrir o arquivo.")), HudTheme.TEXT_RED)
+		return
+	_working_pet = result["pet"] as PetInstance
+	_save_path_edit.text = path
+	_rebuild_element_comparison()
+	_sync_controls_from_pet()
+	_refresh_all()
+	_set_status("Editando cópia de %s — o original não foi alterado." % path, HudTheme.TEXT_GREEN)
 
 
 func _on_reload_pressed() -> void:

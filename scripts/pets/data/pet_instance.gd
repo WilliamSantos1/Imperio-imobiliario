@@ -25,6 +25,12 @@ const RARITY_LABELS: PackedStringArray = ["Normal", "Raro", "Épico", "Lendário
 @export_range(0.25, 4.0, 0.05) var texture_scale: float = 1.0
 @export var aura: PetAuraData = null
 @export var modifiers: Array[PetStatModifier] = []
+## Cor própria do pet: quando ligada, sobrepõe a paleta do elemento sem apagar a referência.
+@export var use_custom_palette: bool = false
+@export var custom_palette: PetPaletteData = null
+## Cópias dos elementos e texturas usados por este pet (deixam o .tres autocontido).
+@export var elements: Array[PetElementData] = []
+@export var textures: Array[PetTextureData] = []
 
 
 static func rarity_label(value: int) -> String:
@@ -80,6 +86,19 @@ func duplicate_for_edit(keep_id: bool = true) -> PetInstance:
 		if modifier != null:
 			copied_mods.append(modifier.duplicate(true) as PetStatModifier)
 	copy.modifiers = copied_mods
+	copy.use_custom_palette = use_custom_palette
+	if custom_palette != null:
+		copy.custom_palette = custom_palette.duplicate_for_edit()
+	var copied_elements: Array[PetElementData] = []
+	for element in elements:
+		if element != null:
+			copied_elements.append(element.duplicate(true) as PetElementData)
+	copy.elements = copied_elements
+	var copied_textures: Array[PetTextureData] = []
+	for texture_data in textures:
+		if texture_data != null:
+			copied_textures.append(texture_data.duplicate(true) as PetTextureData)
+	copy.textures = copied_textures
 	return copy
 
 
@@ -87,6 +106,85 @@ func ensure_own_aura() -> PetAuraData:
 	if aura == null:
 		aura = PetAuraData.new()
 	return aura
+
+
+func ensure_own_palette() -> PetPaletteData:
+	if custom_palette == null:
+		custom_palette = PetPaletteData.new()
+	return custom_palette
+
+
+## Elemento embutido neste pet (para o arquivo não depender do catálogo).
+func get_embedded_element(p_element_id: String) -> PetElementData:
+	for element in elements:
+		if element != null and element.element_id == p_element_id:
+			return element
+	return null
+
+
+## Elemento a usar: primeiro a cópia embutida, depois o catálogo do projeto.
+func get_element(p_element_id: String) -> PetElementData:
+	var embedded: PetElementData = get_embedded_element(p_element_id)
+	if embedded != null:
+		return embedded
+	if typeof(PetCatalog) != TYPE_NIL:
+		var catalog_element: PetElementData = PetCatalog.get_element(p_element_id)
+		if catalog_element != null:
+			return catalog_element
+	return null
+
+
+## Grava/atualiza a cópia embutida de um elemento (usado pelo editor de cores).
+func set_embedded_element(element: PetElementData) -> void:
+	if element == null:
+		return
+	for idx in range(elements.size()):
+		if elements[idx] != null and elements[idx].element_id == element.element_id:
+			elements[idx] = element
+			return
+	elements.append(element)
+
+
+func get_embedded_texture(p_texture_id: String) -> PetTextureData:
+	for texture_data in textures:
+		if texture_data != null and texture_data.texture_id == p_texture_id:
+			return texture_data
+	return null
+
+
+func get_texture_data(p_texture_id: String) -> PetTextureData:
+	if p_texture_id.is_empty():
+		return null
+	var embedded: PetTextureData = get_embedded_texture(p_texture_id)
+	if embedded != null:
+		return embedded
+	if typeof(PetCatalog) != TYPE_NIL:
+		return PetCatalog.get_texture(p_texture_id)
+	return null
+
+
+func set_embedded_texture(texture_data: PetTextureData) -> void:
+	if texture_data == null:
+		return
+	for idx in range(textures.size()):
+		if textures[idx] != null and textures[idx].texture_id == texture_data.texture_id:
+			textures[idx] = texture_data
+			return
+	textures.append(texture_data)
+
+
+## Paleta efetiva do pet: a própria (se ligada) ou a do elemento.
+func get_active_palette(p_element_id: String = "") -> PetPaletteData:
+	if use_custom_palette and custom_palette != null:
+		return custom_palette
+	var target: String = p_element_id if not p_element_id.is_empty() else element_id
+	return get_element(target)
+
+
+func is_element_available(p_element_id: String) -> bool:
+	if data == null:
+		return true
+	return data.is_element_available(p_element_id)
 
 
 static func create_from_species(
