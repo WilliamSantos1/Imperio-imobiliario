@@ -41,12 +41,15 @@ Histórico detalhado fica em `agentes/<papel>/historico.md`; planos ficam em `pl
 - `scripts/ui/`: `HudTheme`, `UIManager` (HUD, painel de célula/propriedade, painel de setor
   bloqueado, inventário, objetivos, resumo mensal, toasts).
 - `scripts/pets/`: sistema de pets —
-  `data/` (`PetData` espécie, `PetInstance` instância única, `PetSkillData`, `PetElementData`,
-  `PetTextureData`, `PetAuraData`, `PetStatModifier`, `PetBalanceConfig`),
+  `data/` (`PetData` espécie, `PetInstance` instância única, `PetImageData` camada de imagem,
+  `PetPaletteData` paleta de 5 tons, `PetSkillData`, `PetElementData`, `PetTextureData`,
+  `PetAuraData`, `PetStatModifier`, `PetBalanceConfig`),
   `pet_stat_calculator.gd` (cálculo de atributos), `pet_catalog.gd` (descobre `.tres` por
-  diretório em `resources/pets/`), `pet_manager.gd` (criar/remover/consultar/selecionar +
-  inventário), `rendering/` (`PetVisual` + shaders de paleta/textura/aura) e
-  `debug/` (`PetDebug`, atalho **F9**). Guia completo em `planos/artefatos/pets-guia.md`.
+  diretório em `resources/pets/`, lista/abre arquivos e exporta `.tres` autocontido),
+  `pet_manager.gd` (criar/remover/consultar/selecionar + inventário),
+  `rendering/` (`PetVisual` com N camadas de imagem + shaders de paleta/textura/aura) e
+  `debug/` (`PetDebug`, atalho **F9** — editor visual completo). Guia completo em
+  `planos/artefatos/pets-guia.md`.
 
 ## Regras e conteúdo vigentes (protótipo)
 
@@ -175,20 +178,31 @@ Histórico detalhado fica em `agentes/<papel>/historico.md`; planos ficam em `pl
   nível** acima do 1 (`level_growth_per_level = 0,05`), nível máximo 100. Tudo em
   `resources/pets/pet_balance.tres`; o cálculo parte sempre do base (`PetStatCalculator`) e aceita
   `PetStatModifier` (flat + percentual) como porta para equipamentos/buffs futuros.
-- **Pets — visual (4 camadas independentes):** ordem de desenho sprite original → recoloração →
-  textura → aura, num componente reutilizável `PetVisual`. Recoloração por **luminância com
-  paleta de 5 tons** (`pet_palette.gdshader`) — mesmo PNG assume qualquer elemento sem gerar
-  imagem nova e preserva detalhes/sombras/iluminação. Textura (`pet_texture.gdshader`) é camada
-  adicional procedural ou PNG próprio, com intensidade e escala, sempre dentro da silhueta.
-  Aura (`pet_aura.gdshader`) expande a máscara alfa ao redor do corpo com cor, intensidade,
-  tamanho e estilo animado. Elementos/texturas/auras/espécies são `.tres` descobertos por
-  `PetCatalog` — adicionar recurso nenhum altera código de renderização.
-- **Pets — Debug Mode:** ferramenta de desenvolvedor acessível pela tecla **F9** (Esc fecha):
-  preview ampliado em tempo real, edição de nome/level/HP base/dano base/velocidade de
-  ataque/potencial/raridade/elemento com atributos finais visíveis, comparação de elementos lado
-  a lado, texturas (aplicar/remover/intensidade/escala), aura (ativar, estilo, cor, intensidade,
-  tamanho) e **salvar/exportar `.tres`**. Edita sempre uma cópia profunda: não contamina o pet
-  original nem a espécie do catálogo.
+- **Pets — visual (camadas de imagem):** o pet é composto por **uma ou várias imagens**
+  (`PetData.images`) desenhadas em ordem, cada uma com seu `tint_color`/`tint_amount`
+  independente; atrás delas fica a **aura**, cuja silhueta vem da imagem marcada como
+  `base_image_index` (−1 = sem silhueta); acima fica a textura de padrão. Recoloração por
+  **luminância com paleta de 5 tons** (`pet_palette.gdshader`) — mesmo PNG assume qualquer
+  elemento sem gerar imagem nova e preserva detalhes/sombras/iluminação. Textura
+  (`pet_texture.gdshader`) é camada adicional procedural ou PNG próprio, com intensidade e
+  escala, sempre dentro da silhueta. Aura (`pet_aura.gdshader`) expande a máscara alfa ao
+  redor do corpo com cor, intensidade, tamanho e estilo animado. Elementos/texturas/auras/
+  espécies são `.tres` descobertos por `PetCatalog` — adicionar recurso nenhum altera código
+  de renderização.
+- **Pets — cores em 3 níveis:** (1) **elemento** = cor base, paleta de 5 tons editável um por
+  um no editor; (2) **cor própria do pet** (`use_custom_palette` + `custom_palette`) que
+  sobrepõe a do elemento **sem apagar a referência**; (3) **cor por imagem** (`tint`) aplicada
+  só naquela camada. `PetElementData` herda de `PetPaletteData`.
+- **Pets — elementos disponíveis por pet:** `PetData.available_element_ids` (vazio = todos) é
+  a lista de habilitação; o seletor de elemento e a comparação lado a lado só mostram os
+  habilitados, e o elemento ativo migra para um disponível se for desabilitado.
+- **Pets — Debug Mode (editor visual):** ferramenta de desenvolvedor acessível pela tecla
+  **F9** (Esc fecha), em seções: atributos, textura, aura, **imagens** (adicionar/remover/
+  reordenar, caminho do PNG, imagem base da aura, cor por imagem), **cores** (paleta do pet +
+  edição de cada elemento com "restaurar do catálogo"), **elementos disponíveis**, **abrir
+  `.tres` existente** (`species/` e `saved/`) e **salvar `.tres` autocontido** (um arquivo só,
+  com PNGs, elementos, texturas, aura e skills embutidos — sem depender de `resources/pets/`).
+  Edita sempre uma cópia profunda: não contamina o pet original, a espécie nem o arquivo aberto.
 - **Pets — integração:** `PetManager` reutiliza o inventário existente (`InventoryManager.sync_pets`,
   categoria `"pet"` preservando `"property"`), com identificação única por instância e várias
   instâncias da mesma espécie diferindo em level/potencial/atributos/personalização. Save **v4**
@@ -221,6 +235,12 @@ Histórico detalhado fica em `agentes/<papel>/historico.md`; planos ficam em `pl
 | 2026-12-30 | Elementos, texturas, auras, skills, espécies e balanceamento ficam como `.tres` em `resources/pets/`, descobertos por `PetCatalog` por diretório | Adicionar recurso não exige alterar shader, renderização ou catálogo em código |
 | 2026-12-30 | Debug Mode de pets no atalho **F9** (Esc fecha), editando sempre uma cópia profunda (`duplicate_for_edit`) e exportando `.tres` | Ferramenta de desenvolvedor não pode contaminar o pet original nem a espécie do catálogo |
 | 2026-12-30 | Save **v4** com seção `pets` e integração ao inventário existente pela categoria `"pet"` (`InventoryManager.sync_pets`) | Reutilizar o inventário em vez de duplicar sistema; mantém saves v1–v3 carregando |
+| 2027-01-01 | Editor de pets **ampliado dentro do Debug Mode (F9)** em vez de um menu próprio para o jogador | Autoria fica na ferramenta de desenvolvedor; telas de jogador seguem sendo frente `ui` |
+| 2027-01-01 | Pet composto por **várias imagens em camadas** (cada uma com cor própria) e aura aplicada na silhueta de uma imagem base escolhida | Permite corpo + olhos + acessórios sem precisar de um sprite único aprovado |
+| 2027-01-01 | Cor em **3 níveis**: elemento (base), cor própria do pet (opcional, sobrepõe) e `tint` por imagem | O elemento continua sendo a referência mesmo quando o pet tem cor própria |
+| 2027-01-01 | `PetElementData` **herda** de `PetPaletteData` | Remove a duplicação dos 5 tons e permite tratar elemento e paleta do pet com o mesmo tipo |
+| 2027-01-01 | Export `.tres` **autocontido** (PNGs, elementos, texturas, aura e skills embutidos) | Um único arquivo pode ser levado a outro projeto sem depender de `resources/pets/` |
+| 2027-01-01 | Editar pets existentes **só a partir de arquivos `.tres`** (`species/` e `saved/`) | Evita acoplar o editor ao estado da partida e mantém o salvamento explícito |
 
 ## A definir (não assumir como decidido)
 

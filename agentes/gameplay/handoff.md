@@ -35,22 +35,35 @@ Não define layout visual nem fluxo de telas (isso é `ui`).
   camadas e 3 shaders (paleta por luminância, textura, aura), Debug Mode no atalho **F9** que
   edita cópia isolada e exporta `.tres`, save **v4** com seção `pets` (v1–v3 seguem válidos) e
   guia em `planos/artefatos/pets-guia.md`.
+- Entregue em 2027-01-01: **editor visual de pets** (plano `editor-visual-de-pets.md`
+  concluído) — o Debug Mode (F9) virou editor completo: uma ou várias imagens em camadas
+  (`PetData.images`) com **cor própria por imagem**, **imagem base da aura**, **cor do pet**
+  sobrepõe a do elemento sem apagar a referência, **edição de cada elemento** isoladamente
+  (cópia própria + "restaurar do catálogo"), **elementos disponíveis por pet**
+  (`available_element_ids`, filtra seletor e comparação), **abrir `.tres` existente**
+  (`species/`/`saved/`) em cópia isolada e **salvar `.tres` autocontido** (`PetCatalog.
+  save_pet_autocontained` embute PNGs, elementos, texturas, aura e skills).
+  `PetElementData` passou a herdar de `PetPaletteData`; novos `PetImageData` e `PetPaletteData`;
+  `PetVisual` gerencia N camadas com `tint` no shader de paleta.
 - Planos ativos:
   - `planos/executados/sistema-de-pets.md` (concluído em 2026-12-30)
+  - `planos/executados/editor-visual-de-pets.md` (concluído em 2027-01-01)
   - `planos/em-execucao/base-regras-e-conteudo.md`
-- Últimos commits de referência: `feat(pets): ...` (sistema de pets) e
-  `docs(pets): ...` (guia, memória e plano)
-- Validação: `test_pets.gd` + regressão (`test_build_demolish`, `test_gameplay_changes`,
-  `test_sale_tax`, `test_objectives_ui`, `test_special_ui`) e smoke headless — todos sem falhas.
+- Últimos commits de referência: `feat(pets): ...` (sistema de pets e editor visual) e
+  `docs(pets): ...` (guia, memória e planos)
+- Validação: `test_pets.gd`, `test_pet_editor.gd` (101 checks) + regressão
+  (`test_build_demolish`, `test_gameplay_changes`, `test_sale_tax`, `test_objectives_ui`,
+  `test_special_ui`) e smoke headless — todos sem falhas.
 
 ## Próximo passo
 1. Consolidar `planos/artefatos/base-regras.md` com as regras vigentes e as decisões já fechadas
    (preço/aluguel fixo, fatores externos, venda) e o que segue em aberto.
 2. Escrever `planos/artefatos/base-conteudo.md`, fechar as decisões abertas em lote com o dono do
    jogo e migrar `property_types`/`unlock_objectives` para `.tres`.
-3. Pets: próximas frentes são as telas de pets para o jogador (abrir frente com `ui`) e, depois,
-   como o jogador obtém pets/evolui e o sistema de combate com as skills — todos fora do escopo
-   atual. Ajuste fino dos valores em `resources/pets/pet_balance.tres` quando houver teste real.
+3. Pets: próximas frentes são as telas de pets para o jogador (abrir frente com `ui`), como o
+   jogador obtém pets/evolui, o sistema de combate com as skills e os PNGs definitivos no lugar
+   de `sprites/pets/teste.png` — todos fora do escopo atual. Ajuste fino dos valores em
+   `resources/pets/pet_balance.tres` quando houver teste real.
 
 ## Coordenação
 - Reporta a: orquestrador

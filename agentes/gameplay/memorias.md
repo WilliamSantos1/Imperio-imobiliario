@@ -39,6 +39,19 @@ Decisões do projeto inteiro vão em `MEMORIA.md`.
 - **Pets — inventário:** `InventoryManager.sync_pets(pets, selected_pet_id)` remove só a categoria
   `"pet"` e recria os itens, sempre depois de `sync_properties` no carregamento; metadados do item
   espelham level, potencial, raridade, elemento, textura e atributos finais.
+- **Pets — composição:** `PetData.images` é a lista de camadas (ordem da lista = ordem de
+  desenho), `base_image_index` escolhe a silhueta da aura (−1 = sem silhueta) e cada
+  `PetImageData` tem `tint_color`/`tint_amount` próprios. `PetVisual.set_image_layers()` é a
+  porta única para isso; `set_sprite_texture()` continua valendo para a camada 0 (compatibilidade).
+- **Pets — cores em 3 níveis:** elemento (`PetElementData`, editável um por um) → cor própria do
+  pet (`PetInstance.use_custom_palette` + `custom_palette`, opcional) → `tint` por imagem.
+  Editar um elemento grava uma **cópia própria** em `PetInstance.elements` (`_ensure_editable_element`
+  no Debug); o catálogo nunca é editado. `PetElementData` **herda** de `PetPaletteData`.
+- **Pets — export autocontido:** `PetCatalog.save_pet_autocontained(pet, path)` duplica o pet,
+  chama `prepare_self_contained()` (embebe bytes dos PNGs, copia elementos/texturas usados e
+  tira `resource_path` de sub-recursos) e só então grava — o `.tres` resultante não referencia
+  `resources/pets/`. `PetInstance.duplicate_for_edit()` já devolve árvore sem `resource_path`,
+  porque `Resource.duplicate()` cria instância nova.
 
 ## Decisões
 - 2026-12-29: preço e aluguel base fixos por tipo (Casa 15000/2600; Terreno Vazio 8000/1200);
@@ -66,6 +79,15 @@ Decisões do projeto inteiro vão em `MEMORIA.md`.
 - 2026-12-30: Debug Mode de pets no **F9** (Esc fecha), em `CanvasLayer` próprio (`layer = 20`)
   montado em código por `PetDebug.setup(pet_manager)`; edita sempre `duplicate_for_edit()` e só
   persiste com `save_current_pet(caminho)` (aceita `res://` e `user://`, cria a pasta).
+- 2027-01-01: o Debug Mode virou **editor visual** (imagens em camadas, cores, elementos
+  disponíveis, abrir `.tres`) em vez de um menu para o jogador — telas de jogador seguem sendo
+  frente `ui`. Editar pets existentes só a partir de arquivos `.tres` (`species/` e `saved/`),
+  sempre em cópia isolada.
+- 2027-01-01: export de pet em **um único `.tres` autocontido** (`save_pet_autocontained`) —
+  PNGs embutidos como bytes, elementos/texturas/aura/skills como sub-recursos; a dependência de
+  `resources/pets/` desaparece do arquivo.
+- 2027-01-01: `PetElementData extends PetPaletteData` (os 5 tons vivem só na paleta) e
+  `available_element_ids` vazio em `PetData` significa "todos os elementos".
 
 - `GameManager.action_focus_chunk(chunk_id)` centraliza o foco de câmera em um setor
   (`_get_chunk_center_px` com origem + tamanho da chunk × `tile_size`), reaproveitado pelo
@@ -89,3 +111,16 @@ Decisões do projeto inteiro vão em `MEMORIA.md`.
 - **Pets:** o shader de paleta **substitui** a cor onde o alfa é opaco (`palette_strength = 1`),
   então a camada de sprite original fica embaixo só como referência/alinhamento; a textura é
   desenhada com o alfa do sprite e a aura não cobre o corpo (é anulada onde o próprio alfa é ~1).
+- **Pets (editor):** em GDScript, `Array[String]()` **não** é válido como expressão de atribuição
+  (`Cannot call on an expression`); use `var lista: Array[String] = []` e depois atribua.
+- **Pets (editor):** todo controle atribuído em `_sync_controls_from_pet`/`_sync_*` que emite
+  sinal (`button_pressed`, `value`) precisa correr com `_syncing = true`, senão o handler chama
+  `_refresh_all()` → `_sync_*` de novo e entra em recursão. `_sync_*` guardam/restauram o valor
+  anterior para poderem ser aninhados.
+- **Pets (editor):** `_save_path_edit` é atualizado por `_make_default_save_path()` quando o
+  texto é vazio **ou igual a `_last_default_save_path`** — por isso `_on_open_path_pressed()`
+  **não** pode gravar o caminho aberto em `_last_default_save_path` (senão o padrão sobrescreve
+  o caminho do arquivo aberto no próximo sync).
+- **Pets (teste):** um `.tres` de `Resource` sempre tem `ext_resource` do **script**; para
+  provar autocontenção, verifique `not text.contains("res://resources/pets")` (não
+  `not text.contains("ext_resource")`).

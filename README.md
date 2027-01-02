@@ -42,7 +42,8 @@ Simulador 2D top-down de gerenciamento imobiliário desenvolvido em **Godot 4.8*
 - `scripts/core/game_manager.gd`: orquestração via sinais entre todos os sistemas.
 - `scripts/ui/`: `HudTheme` e `UIManager` (HUD fixa em `CanvasLayer`).
 - `scripts/pets/`: sistema de pets (`PetData`/`PetInstance` + `PetStatCalculator`, `PetManager`,
-  `PetCatalog`, `PetVisual` com 3 shaders e o `PetDebug` no atalho **F9**) com recursos `.tres` em
+  `PetCatalog`, `PetVisual` com 3 shaders e N camadas de imagem, e o `PetDebug`/editor no atalho
+  **F9**) com recursos `.tres` em
   [`resources/pets/`](resources/pets/) — ver [`planos/artefatos/pets-guia.md`](planos/artefatos/pets-guia.md).
 - [`scenes/main.tscn`](scenes/main.tscn): cena principal.
 
@@ -64,5 +65,7 @@ Simulador 2D top-down de gerenciamento imobiliário desenvolvido em **Godot 4.8*
   pasta correspondente de `resources/pets/` (`elements/`, `textures/`, `auras/`, `species/`,
   `skills/`) — `PetCatalog` os descobre sozinho e nenhum shader muda. Balanceamento em
   `resources/pets/pet_balance.tres`. Guia completo: [`planos/artefatos/pets-guia.md`](planos/artefatos/pets-guia.md).
-- **Depurar pets em execução**: pressione **F9** para abrir o Debug Mode (preview ampliado,
-  edição de atributos, comparação de elementos, texturas, aura e exportação de `.tres`).
+- **Depurar pets em execução**: pressione **F9** para abrir o Debug Mode — que também é o
+  **editor visual de pets**: preview ampliado, atributos, texturas, aura, **várias imagens em
+  camadas com cor própria**, **cores do elemento e do pet**, **elementos disponíveis por pet**,
+  **abertura de `.tres` existente** e **exportação autocontida em um único `.tres`**.

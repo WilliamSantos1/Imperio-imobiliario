@@ -1,16 +1,25 @@
 # Guia — Sistema de Pets
 
-Entregável do plano `planos/em-execucao/sistema-de-pets.md` (frente `gameplay`).
-Este guia explica como usar o Debug Mode, como adicionar novos recursos e o padrão visual dos
-PNGs. **Nesta etapa não há combate** (atributos, skills e personalização são estrutura de dados).
+Entregável dos planos `planos/executados/sistema-de-pets.md` e
+`planos/executados/editor-visual-de-pets.md` (frente `gameplay`).
+Este guia explica como usar o Debug Mode / editor visual, como adicionar novos recursos e o
+padrão visual dos PNGs. **Nesta etapa não há combate** (atributos, skills e personalização são
+estrutura de dados).
 
 ## Resumo em 30 segundos
 
 - **Atalho do Debug Mode:** **F9** abre/fecha; **Esc** fecha (documentado também no topo do painel).
 - **Atributos:** sempre recalculados de `base + potencial + level` (+ modificadores), nunca em
   cascata. Raridade (Normal/Raro/Épico/Lendário) é **independente** do potencial (0–5 ★).
-- **Visual:** 4 camadas independentes — sprite original → recoloração (elemento) → textura → aura.
-  Trocar uma não remove as outras.
+- **Visual:** o pet é composto por **uma ou várias imagens em camadas** (corpo, olhos,
+  acessórios…), cada uma com sua **cor própria**; atrás delas fica a **aura**, aplicada na
+  silhueta de uma imagem escolhida como base; acima, a textura de padrão.
+- **Cores em 3 níveis:** elemento (paleta de 5 tons, editável um por um) → cor própria do pet
+  (opcional, sobrepõe a do elemento) → cor por imagem (`tint`, só naquela camada).
+- **Elementos disponíveis por pet:** uma lista de habilitação (ex.: só Fogo e Água) que
+  restringe o seletor e a comparação lado a lado.
+- **Export autocontido:** `Salvar .tres autocontido` grava **um único arquivo** com o pet,
+  atributos, imagens (bytes do PNG), cores, aura, elementos e texturas embutidos.
 - **Novos recursos:** criar um `.tres` na pasta certa de `resources/pets/` já basta; nenhum
   arquivo de renderização precisa ser alterado.
 
@@ -19,16 +28,18 @@ PNGs. **Nesta etapa não há combate** (atributos, skills e personalização sã
 ```text
 scripts/pets/
 ├── data/
-│   ├── pet_data.gd            PetData (espécie: id, nome, sprite, base_hp/base_damage/base_attack_speed, elemento padrão, skills)
-│   ├── pet_instance.gd        PetInstance (instância única: id, nome, level, potencial, raridade, elemento, textura, aura, modificadores)
+│   ├── pet_data.gd            PetData (espécie: id, nome, sprite, base_hp/base_damage/base_attack_speed, elemento padrão, skills, images[], base_image_index, available_element_ids)
+│   ├── pet_instance.gd        PetInstance (instância única: id, nome, level, potencial, raridade, elemento, textura, aura, modificadores, paleta própria, elementos/texturas embutidos)
+│   ├── pet_image.gd           PetImageData (uma camada de imagem: arquivo, bytes do PNG embutido, tint_color, tint_amount)
+│   ├── pet_palette.gd         PetPaletteData (5 tons + força — base dos elementos e da cor própria do pet)
 │   ├── pet_skill.gd           PetSkillData (nome, descrição, tipo, dano, elemento, efeitos especiais — dados apenas)
-│   ├── pet_element.gd         PetElementData (element_id, nome, paleta de 5 tons, palette_strength)
+│   ├── pet_element.gd         PetElementData (herda PetPaletteData: element_id, nome, descrição + paleta de 5 tons)
 │   ├── pet_texture.gd         PetTextureData (texture_id, estilo procedural ou PNG próprio, intensidade/escala padrão)
 │   ├── pet_aura.gd            PetAuraData (aura_id, habilitada, estilo, cor, intensidade, tamanho)
 │   ├── pet_modifier.gd        PetStatModifier (flat + percentual por atributo — preparado p/ equipamentos/buffs)
 │   └── pet_balance_config.gd  PetBalanceConfig (multiplicadores de potencial 0–5 e crescimento por level)
 ├── pet_stat_calculator.gd     PetStatCalculator (cálculo + breakdown centralizados)
-├── pet_catalog.gd             PetCatalog (carrega/salva .tres por diretório; não conhece ids fixos)
+├── pet_catalog.gd             PetCatalog (carrega/salva .tres por diretório; list_pet_files/load_pet_file/save_pet_autocontained)
 ├── pet_manager.gd             PetManager (criar/adicionar/remover/consultar/selecionar + inventário)
 ├── rendering/
 │   ├── pet_visual.gd          PetVisual (componente reutilizável de visualização)
@@ -84,28 +95,53 @@ Abra com **F9** e feche com **F9** ou **Esc** (botão ✕ também fecha). O pain
 
 - **Preview ampliado** do pet em edição, atualizado a cada mudança.
 - **Atributos finais calculados** e o detalhamento (base + potencial + nível).
-- **Comparação de elementos lado a lado**: todos os elementos cadastrados renderizando o mesmo pet
-  ao mesmo tempo, sem recriá-lo.
-- **Coluna de edição:** nome, nível, HP base, dano base, velocidade de ataque, potencial (0–5 ★),
-  raridade e elemento.
-- **Textura:** escolher (ou "Nenhuma"), intensidade e escala com resultado imediato.
-- **Aura:** ativar/desativar, preset pronto, estilo, cor, intensidade e tamanho.
-- **Salvar / Exportar:** grava um `.tres` reutilizável (`res://resources/pets/saved/` por padrão,
-  caminho editável; aceita `res://` e `user://`), preservando identificação, atributos base,
-  potencial, raridade, elemento, textura e aura.
-- **Recarregar do jogo** (descarta a cópia e volta ao pet selecionado) e
-  **Adicionar cópia ao jogador** (insere uma instância nova no gerenciador/inventário).
+- **Comparação de elementos lado a lado**: só os elementos **habilitados** para este pet,
+  renderizando o mesmo pet ao mesmo tempo, sem recriá-lo.
+
+### Coluna de edição (seções)
+
+1. **ATRIBUTOS** — nome, nível, HP base, dano base, velocidade de ataque, potencial (0–5 ★),
+   raridade e elemento (lista filtrada pelos elementos disponíveis).
+2. **TEXTURA** — escolher (ou "Nenhuma"), intensidade e escala com resultado imediato.
+3. **AURA** — ativar/desativar, preset pronto, estilo, cor, intensidade e tamanho.
+4. **IMAGENS DO PET** — as camadas sobrepostas que compõem o pet:
+   - lista de camadas com `+` (adicionar), `−` (remover), `▲`/`▼` (reordenar — a ordem da lista
+     é a ordem de desenho);
+   - **Arquivo**: caminho do PNG da camada selecionada (botão *Usar*; avisa se o arquivo não
+     existe e mantém o placeholder);
+   - **Base da aura**: marca qual imagem fornece a silhueta do halo (desmarcar deixa a aura
+     sem silhueta);
+   - **Cor da imagem** + **Força da cor**: `tint` aplicado **só** nesta camada.
+5. **CORES**
+   - *Cor própria do pet*: paleta de 5 tons + força que **sobrepõe** a cor do elemento sem
+     apagar a referência dele (ligar/desligar a qualquer momento; editar uma cor já liga).
+   - *Editar elemento*: escolhe um elemento na lista e muda os 5 tons + força **daquele**
+     elemento; a edição grava uma **cópia própria** no pet (`instance.elements`) e nunca
+     altera `resources/pets/elements/`. **Restaurar do catálogo** apaga a cópia.
+6. **ELEMENTOS DISPONÍVEIS** — *Todos os elementos* ou uma lista de habilitação individual.
+   Lista vazia = todos disponíveis; o seletor de elemento e a comparação seguem a lista, e o
+   elemento ativo migra para um disponível se for desabilitado.
+7. **ABRIR ARQUIVO .TRES** — lista `resources/pets/species/` e `resources/pets/saved/`, ou
+   caminho digitado. Sempre carrega uma **cópia isolada**: editar não toca no arquivo de
+   origem. O caminho aberto vira o destino do *Salvar*.
+8. **SALVAR / EXPORTAR**
+   - **Salvar .tres autocontido** — grava **um único arquivo** com o pet, atributos, imagens
+     (com os **bytes do PNG embutidos**), cores, aura, elementos e texturas usados. Não
+     depende de `resources/pets/` para funcionar.
+   - **Recarregar do jogo** (descarta a cópia e volta ao pet selecionado) e
+     **Adicionar cópia ao jogador** (insere uma instância nova no gerenciador/inventário).
 
 ### Isolamento de dados
 
 O Debug sempre edita uma **cópia profunda** (`PetInstance.duplicate_for_edit()`), então:
 
 - editar o preview **não** altera o pet original da partida;
-- **não** altera o `PetData` da espécie no catálogo;
-- duas instâncias da mesma espécie nunca compartilham `PetData`.
+- **não** altera o `PetData` da espécie nem os elementos do catálogo;
+- duas instâncias da mesma espécie nunca compartilham `PetData`;
+- **abrir um `.tres`** também devolve cópia — o arquivo de origem permanece intacto.
 
-Só o botão `Salvar .tres` persiste a configuração, e mesmo assim em um novo Resource de caminho
-próprio — recursos do catálogo (`species/`, `elements/`, `textures/`, `auras/`) não são sobrescritos.
+Só os botões de salvamento persistem, e mesmo assim em Resources de caminho próprio — recursos
+do catálogo (`species/`, `elements/`, `textures/`, `auras/`) não são sobrescritos.
 
 ## Como adicionar novos recursos
 
@@ -176,30 +212,37 @@ Para os sprites definitivos:
 
 ## Camadas visuais (`PetVisual`)
 
-Ordem de desenho (de baixo para cima): **sprite original → recoloração → textura → aura**.
+Ordem de desenho (de baixo para cima):
+
+**aura → imagem 0 (cor + padrão) → imagem 1 → … → textura (topo)**
 
 | Camada | Shader | O que faz |
 | --- | --- | --- |
-| Sprite original | — | Qualquer `Texture2D` (placeholder `sprites/pets/teste.png`). |
-| Recoloração | `pet_palette.gdshader` | Remapeia a luminância para os 5 tons do elemento; `palette_strength` controla a mistura. |
-| Textura | `pet_texture.gdshader` | Padrão procedural ou PNG, dentro da silhueta (usa o alfa do sprite); intensidade e escala independentes. |
-| Aura | `pet_aura.gdshader` | Expande a máscara alfa ao redor do sprite (não cobre o corpo), com cor, intensidade, tamanho e estilo animado. |
+| Aura | `pet_aura.gdshader` | Expande a máscara alfa da **imagem base** escolhida (não cobre o corpo), com cor, intensidade, tamanho e estilo animado. |
+| Imagem *i* (par base + paleta) | `pet_palette.gdshader` | Remapeia a luminância para os 5 tons do elemento/cor do pet e aplica o `tint` **daquela** camada (`tint_color` + `tint_amount`); `palette_strength` controla a mistura. |
+| Textura | `pet_texture.gdshader` | Padrão procedural ou PNG, dentro da silhueta (usa o alfa da imagem base); intensidade e escala independentes. |
 
 Uso em qualquer parte do jogo:
 
 ```gdscript
 var pet_view: PetVisual = PetVisual.new()
 add_child(pet_view)
-pet_view.apply_pet(pet_instance)      # aplica sprite + elemento + textura + aura
+pet_view.apply_pet(pet_instance)      # imagens + cores + textura + aura
 
-pet_view.set_element(PetCatalog.get_element("agua"))      # só a paleta
+# controle fino de camadas
+pet_view.set_image_layers(pet.data.images, pet.data.base_image_index)
+pet_view.set_image_tint(1, Color(0.2, 0.4, 0.9), 0.7)   # cor só na camada 1
+pet_view.set_element(PetCatalog.get_element("agua"))     # só a paleta
+pet_view.set_custom_palette(pet.custom_palette)          # cor própria do pet (ou null)
 pet_view.set_texture_layer(PetCatalog.get_texture("cristal"), 0.6, 1.2)
 pet_view.clear_texture_layer()
-pet_view.set_aura_config(pet_instance.aura)               # ou null
+pet_view.set_aura_config(pet_instance.aura)              # ou null
 ```
 
-`PetVisual` aceita qualquer `Texture2D` (`set_sprite_texture`) e não duplica lógica de shader:
-os três `ShaderMaterial` são criados uma única vez dentro do componente.
+`PetVisual` aceita qualquer `Texture2D` (`set_sprite_texture`, camada 0) e não duplica lógica
+de shader: os materiais são criados uma única vez por camada dentro do componente.
+`get_layer_nodes()` devolve as 4 camadas clássicas (`base`, `palette`, `texture`, `aura`);
+`get_image_layer_nodes()` devolve os pares de todas as camadas de imagem.
 
 ## Integração com o jogo (sem combate)
 
@@ -223,6 +266,11 @@ Testes temporários em `C:\Users\willi\AppData\Local\Temp\opencode\`:
   potencial independentes, modificadores, catálogo, gerenciador + inventário, roundtrip do save,
   camadas visuais independentes, Debug Mode (edição ao vivo, isolamento, salvar `.tres`,
   reutilização) e compatibilidade de save v3.
+- `test_pet_editor.gd` — editor visual: várias imagens em com cor independente, imagem base da
+  aura, ordem/remoção de camadas, cor própria do pet, edição de cada elemento (com restaurar
+  do catálogo), elementos disponíveis por pet (seletor + comparação filtrados), export
+  **autocontido** (sem referência a `resources/pets/`) e abertura de `.tres` existente sem
+  contaminar o original.
 - Regressão: `test_build_demolish.gd`, `test_gameplay_changes.gd`, `test_sale_tax.gd`,
   `test_objectives_ui.gd`, `test_special_ui.gd`.
 - Smoke: `Godot_v4.8-stable_win64.exe --headless --path . --quit-after 8`.
